@@ -1,24 +1,28 @@
-import './globals.css';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import AuthProvider from '../components/AuthProvider';
-import AppClient from '../components/AppClient';
+import "./globals.css";
+import "./brand-pages.css";
+import "./form-controls.css";
+import "./identity.css";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import AuthProvider from "../components/AuthProvider";
+import AppClient from "../components/AppClient";
 
 export const metadata = {
-  title: 'MasterFork',
-  description: 'Soluções de Hotelaria & Restauração',
+  title: "MasterFork",
+  description:
+    "Consultoria, formação, equipamentos e recrutamento para hotelaria e restauração. Conheça a Academia MasterFork e a seleção MasterBeer, em Ovar.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="pt">
-      <body className="min-h-screen bg-bark-950 text-bark-50">
+      <body className="min-h-screen antialiased">
         <AppClient />
         <AuthProvider>
           <div className="flex min-h-screen flex-col">
             <Header />
-            <main className="flex-1">
-              <div className="mx-auto w-full max-w-site px-4 py-10 sm:px-6 md:py-14">{children}</div>
+            <main id="main-content" className="mf-main flex-1" tabIndex={-1}>
+              <div className="mf-page">{children}</div>
             </main>
             <Footer />
           </div>

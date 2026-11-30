@@ -1,0 +1,107 @@
+[
+  {
+    "route": "/",
+    "width": 320,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/",
+    "width": 390,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/",
+    "width": 768,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": [],
+    "accessibility": []
+  },
+  {
+    "route": "/training",
+    "width": 320,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 390,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 768,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": [],
+    "accessibility": []
+  },
+  {
+    "route": "/shop",
+    "width": 320,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 390,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 768,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": [],
+    "accessibility": []
+  },
+  {
+    "interaction": "Custom Academy select: arrows, Home/End, typeahead, Enter, Escape, Tab, form error/retry/reset and API payload",
+    "passed": true,
+    "mockedOnly": true,
+    "openSelectAxe": []
+  },
+  {
+    "interaction": "Editable quantities: product/cart sync, totals, empty value, invalid values and order handoff",
+    "passed": true
+  },
+  {
+    "interaction": "MasterBeer filter panel: style/price, individual removal, sorting, Escape/focus, clear and mobile selection",
+    "passed": true,
+    "filtersAxe": []
+  },
+  {
+    "runtimeErrors": []
+  }
+]

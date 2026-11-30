@@ -1,0 +1,133 @@
+[
+  {
+    "route": "/",
+    "width": 320,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/",
+    "width": 390,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/",
+    "width": 768,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "route": "/services",
+    "width": 320,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/services",
+    "width": 390,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/services",
+    "width": 768,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/services",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "route": "/contacts",
+    "width": 320,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/contacts",
+    "width": 390,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/contacts",
+    "width": 768,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/contacts",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "route": "/training",
+    "width": 320,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/training",
+    "width": 390,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/training",
+    "width": 768,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/training",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "route": "/shop",
+    "width": 320,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/shop",
+    "width": 390,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/shop",
+    "width": 768,
+    "status": 200,
+    "overflow": false
+  },
+  {
+    "route": "/shop",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "axe": []
+  },
+  {
+    "openSelectAxe": []
+  },
+  {
+    "reducedMotion": "none"
+  }
+]

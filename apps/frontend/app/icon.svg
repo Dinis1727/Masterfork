@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="8 8 112 112" fill="none">
+  <title>MasterFork</title>
+  <style>
+    .plate{stroke:#241c17}.conversation{stroke:#db6c08}
+    @media(prefers-color-scheme:dark){.plate{stroke:#fff}.conversation{stroke:#f08a24}}
+  </style>
+  <g class="plate" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M86 20.9A48 48 0 1 0 110.4 51.6" stroke-width="3.2" />
+    <path d="M48 97.6A37.2 37.2 0 1 0 30.3 79.7" stroke-width="2.2" />
+    <g transform="translate(96 27) rotate(-43)" stroke-width="2.7">
+      <path d="M-7.5-11V1a7.5 7.5 0 0 0 15 0v-12M-2.5-11V1M2.5-11V1M0 8.5v18" />
+    </g>
+  </g>
+  <g class="conversation" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M45 81c-5.2-4.8-8-11.3-8-18.5C37 47.3 49.5 35 65 35s28 12.3 28 27.5S80.5 90 65 90c-3.1 0-6.1-.5-9-1.4L37 98l8-17Z" />
+    <path d="M55 54h21M55 62h18M55 70h12" />
+  </g>
+</svg>

@@ -1,60 +1,52 @@
 "use client";
-import { useEffect } from 'react';
+import { useEffect } from "react";
 
-const HIDDEN_CLASSES = ['opacity-0', 'translate-y-6'];
-const VISIBLE_CLASSES = ['opacity-100', 'translate-y-0'];
-
-function applyClasses(element, toAdd = [], toRemove = []) {
-  if (!element) return;
-  if (toAdd.length) element.classList.add(...toAdd);
-  if (toRemove.length) element.classList.remove(...toRemove);
-}
-
+// Progressive enhancement: content remains visible before hydration and without JS.
 export default function useRevealOnScroll() {
   useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const seen = new WeakSet();
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            applyClasses(entry.target, VISIBLE_CLASSES, HIDDEN_CLASSES);
-            entry.target.dataset.revealVisible = 'true';
-            observer.unobserve(entry.target);
-          }
+        entries.forEach(({ target, isIntersecting }) => {
+          if (!isIntersecting) return;
+          if (!motion.matches)
+            target.animate(
+              [
+                { opacity: 0.45, transform: "translateY(14px)" },
+                { opacity: 1, transform: "translateY(0)" },
+              ],
+              { duration: 420, easing: "ease-out" },
+            );
+          observer.unobserve(target);
         });
       },
-      { threshold: 0.15 }
+      { threshold: 0.05 },
     );
-
-    const registerElement = (element) => {
-      if (!(element instanceof HTMLElement)) return;
-      if (element.dataset.revealVisible === 'true') return;
-      if (!element.dataset.revealReady) {
-        applyClasses(element, ['transition', 'duration-700', 'ease-out']);
-        applyClasses(element, HIDDEN_CLASSES);
-        element.dataset.revealReady = 'true';
-      }
-      observer.observe(element);
-    };
-
-    document.querySelectorAll('[data-reveal]').forEach(registerElement);
-
-    const mutationObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (!(node instanceof HTMLElement)) return;
-          if (node.matches('[data-reveal]')) {
-            registerElement(node);
-          }
-          node.querySelectorAll?.('[data-reveal]').forEach(registerElement);
-        });
+    const register = () =>
+      document.querySelectorAll("[data-reveal]").forEach((element) => {
+        if (seen.has(element)) return;
+        seen.add(element);
+        element.classList.remove("opacity-0", "translate-y-6");
+        element.dataset.revealReady = "true";
+        observer.observe(element);
       });
-    });
-
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
-
+    register();
+    const mutations = new MutationObserver(register);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    const stopAnimations = () => {
+      if (motion.matches)
+        document
+          .querySelectorAll("[data-reveal]")
+          .forEach((element) =>
+            element.getAnimations().forEach((animation) => animation.cancel()),
+          );
+    };
+    motion.addEventListener("change", stopAnimations);
     return () => {
       observer.disconnect();
-      mutationObserver.disconnect();
+      mutations.disconnect();
+      motion.removeEventListener("change", stopAnimations);
     };
   }, []);
 }

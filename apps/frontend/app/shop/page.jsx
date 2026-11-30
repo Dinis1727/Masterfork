@@ -1,369 +1,716 @@
 "use client";
-import React from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { products, price } from "../../lib/catalog";
+import SelectField from "../../components/SelectField";
 
-const products = [
-  { id: 'masterbeer-cidra', name: 'Masterbeer Cidra', price: 3.5, image: '/shop/cidra.png', description: 'Cerveja artesanal leve e equilibrada.' },
-  { id: 'masterbeer-ipa', name: 'Masterbeer IPA', price: 4.0, image: '/shop/ipa.png', description: 'Cerveja artesanal com lúpulo intenso.' },
-  { id: 'masterbeer-loira', name: 'Masterbeer Loira', price: 3.5, image: '/shop/loira.png', description: 'Perfil suave com notas florais e citrinas.' },
-  { id: 'masterbeer-preta', name: 'Masterbeer Preta', price: 4.5, image: '/shop/preta.png', description: 'Cerveja encorpada com maltes torrados e final persistente.' },
-  { id: 'masterbeer-ruiva', name: 'Masterbeer Ruiva', price: 3.5, image: '/shop/ruiva.png', description: 'Blend caramelizado com leve especiaria.' },
-  { id: 'masterbeer-sacarolhas', name: 'Sacarolhas MasterFork', price: 6.0, image: '/shop/sacarolhas-masterfork.png', description: 'Acessório premium para serviço à mesa.' },
-  { id: 'masterbeer-pack-copos', name: 'Pack de Copos MasterBeer', price: 12.0, image: '/shop/pack-de-copos.png', description: 'Conjunto com dois copos personalizados.' },
-  { id: 'masterbeer-pack-degustacao', name: 'Pack Degustação', price: 12.0, image: '/shop/pack-degustacao.png', description: 'Degustação com quatro rótulos de 33cl.' },
-  { id: 'masterbeer-pack-premium', name: 'Pack Premium MasterBeer', price: 18.0, image: '/shop/pack-premium.png', description: 'Seleção exclusiva com edição 75cl.' },
+const categories = [
+  { value: "todas", label: "Tudo" },
+  { value: "cerveja", label: "Cervejas & cidra" },
+  { value: "pack", label: "Packs" },
+  { value: "acessorio", label: "Acessórios" },
 ];
-
-const categoryOf = (p) => {
-  if (p.id.includes('sacarolhas')) return 'acessorio';
-  if (p.id.includes('pack-copos') || p.id.includes('pack-degustacao') || p.id.includes('pack-premium')) return 'pack';
-  if (p.id.startsWith('masterbeer-')) return 'cerveja';
-  return 'outros';
-};
-
-const pillBase =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-full px-5 py-2 font-semibold tracking-wide transition duration-200';
-
-function ProductCard({ p, qty, add, dec, index }) {
-  const [wbOk, setWbOk] = React.useState(true);
-  const wbSrc = p.image.replace(/(\.[a-z0-9]+)$/i, '-wb$1');
-
+const normalize = (value) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+function BagIcon() {
   return (
-    <article
-      data-reveal
-      className="flex h-full translate-y-6 flex-col overflow-hidden rounded-3xl border border-bark-800/60 bg-bark-900/70 opacity-0 shadow-brand backdrop-blur-md"
-      style={{ transitionDelay: `${0.1 + index * 0.04}s` }}
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
     >
-      <div className="relative flex items-center justify-center bg-bark-950/70 p-6">
-        <div className="absolute inset-0 bg-gradient-to-br from-amberglass/10 to-bark-950/60" aria-hidden="true" />
-        <span className="relative inline-block">
-          <Image
-            src={p.image}
-            alt={p.name}
-            width={240}
-            height={200}
-            className="h-40 w-auto object-contain transition-all duration-200"
-            priority={index < 3}
-          />
-          {wbOk && (
-            <Image
-              src={wbSrc}
-              alt={p.name}
-              width={240}
-              height={200}
-              className="absolute inset-0 h-40 w-full object-contain opacity-0 transition-opacity duration-200 hover:opacity-100"
-              onError={() => setWbOk(false)}
-            />
-          )}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-4 p-5">
-        <div>
-          <h3 className="text-lg font-semibold text-white">{p.name}</h3>
-          <p className="text-sm text-bark-100/80">{p.description}</p>
-        </div>
-        <div className="mt-auto flex items-center justify-between">
-          <span className="text-lg font-semibold text-amberglass">€{p.price.toFixed(2)}</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className={`${pillBase} h-10 w-10 rounded-full border border-bark-700/70 bg-bark-950/40 px-0 py-0 text-lg text-amberglass hover:border-amberglass/70`}
-              onClick={() => dec(p.id)}
-              aria-label={`Remover ${p.name}`}
-            >
-              -
-            </button>
-            <span className="min-w-[2ch] text-center text-sm font-semibold text-white" aria-live="polite">
-              {qty}
-            </span>
-            <button
-              type="button"
-              className={`${pillBase} h-10 w-10 rounded-full bg-amber-gradient px-0 py-0 text-lg text-bark-900 shadow-soft hover:shadow-brand`}
-              onClick={() => add(p.id)}
-              aria-label={`Adicionar ${p.name}`}
-            >
-              +
-            </button>
-          </div>
-        </div>
-      </div>
-    </article>
+      <path d="M5 7h14l1 14H4L5 7Z" />
+      <path d="M8 8V6a4 4 0 0 1 8 0v2" />
+    </svg>
+  );
+}
+function Quantity({
+  product,
+  quantity,
+  add,
+  decrement,
+  setQuantity,
+  cart = false,
+}) {
+  const [draft, setDraft] = React.useState(String(quantity));
+  React.useEffect(() => setDraft(String(quantity)), [quantity]);
+  const commit = (input) => {
+    const next = draft === "" ? 0 : Number(draft);
+    if (!input.validity.badInput && Number.isSafeInteger(next) && next >= 0) {
+      setQuantity(product.id, next);
+      setDraft(String(next));
+    } else setDraft(String(quantity));
+  };
+  return (
+    <div
+      className="mb-quantity"
+      role="group"
+      aria-label={`Quantidade de ${product.name}`}
+    >
+      <button
+        type="button"
+        disabled={!quantity}
+        onClick={() => decrement(product.id)}
+        aria-label={
+          cart
+            ? `Diminuir quantidade de ${product.name} no carrinho`
+            : `Remover ${product.name}`
+        }
+      >
+        −
+      </button>
+      <input
+        type="number"
+        min="0"
+        step="1"
+        inputMode="numeric"
+        value={draft}
+        aria-label={`Quantidade de ${product.name}${cart ? " no carrinho" : ""}`}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const next = Number(event.target.value);
+          if (
+            event.target.value !== "" &&
+            Number.isSafeInteger(next) &&
+            next >= 0
+          )
+            setQuantity(product.id, next);
+        }}
+        onBlur={(event) => commit(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit(event.currentTarget);
+          }
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => add(product.id)}
+        aria-label={
+          cart
+            ? `Aumentar quantidade de ${product.name} no carrinho`
+            : `Adicionar ${product.name}`
+        }
+      >
+        +
+      </button>
+    </div>
   );
 }
 
 export default function ShopPage() {
   const [cart, setCart] = React.useState({});
-  const [query, setQuery] = React.useState('');
-  const [category, setCategory] = React.useState('todas');
-  const [minPrice, setMinPrice] = React.useState('');
-  const [maxPrice, setMaxPrice] = React.useState('');
-
-  const add = (id) => setCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
-  const dec = (id) =>
-    setCart((c) => {
-      const next = { ...c };
-      if (!next[id]) return next;
-      next[id] = Math.max(0, next[id] - 1);
-      if (next[id] === 0) delete next[id];
+  const [query, setQuery] = React.useState("");
+  const [category, setCategory] = React.useState("todas");
+  const [minPrice, setMinPrice] = React.useState("");
+  const [maxPrice, setMaxPrice] = React.useState("");
+  const [styleFilter, setStyleFilter] = React.useState("");
+  const [sortOrder, setSortOrder] = React.useState("featured");
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const filterButton = React.useRef(null);
+  const [mobileCartHidden, setMobileCartHidden] = React.useState(false);
+  React.useEffect(() => {
+    const cartElement = document.getElementById("cart");
+    const footer = document.querySelector(".mf-footer");
+    let cartInView = false;
+    let footerInView = false;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.target === cartElement) cartInView = entry.isIntersecting;
+        if (entry.target === footer) footerInView = entry.isIntersecting;
+      });
+      setMobileCartHidden(cartInView || footerInView);
+    });
+    if (cartElement) observer.observe(cartElement);
+    if (footer) observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+  const add = (id) =>
+    setCart((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
+  const setQuantity = (id, quantity) => {
+    if (!Number.isSafeInteger(quantity) || quantity < 0) return;
+    setCart((current) => {
+      const next = { ...current };
+      if (quantity === 0) delete next[id];
+      else next[id] = quantity;
       return next;
     });
-  const removeItem = (id) =>
-    setCart((c) => {
-      const n = { ...c };
-      delete n[id];
-      return n;
+  };
+  const decrement = (id) =>
+    setCart((current) => {
+      const next = { ...current };
+      if ((next[id] || 0) <= 1) delete next[id];
+      else next[id]--;
+      return next;
     });
-
-  const cartItems = Object.entries(cart)
-    .map(([id, qty]) => {
-      const p = products.find((x) => x.id === id);
-      return p ? { ...p, qty, lineTotal: +(p.price * qty).toFixed(2) } : null;
-    })
-    .filter(Boolean);
-
-  const total = cartItems.reduce((acc, it) => acc + it.lineTotal, 0);
-
-  const cartDataParam = cartItems.length
-    ? encodeURIComponent(
-        JSON.stringify(
-          cartItems.map(({ id, name, qty, price, image, lineTotal }) => ({
-            id,
-            name,
+  const remove = (id) =>
+    setCart((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  const cartItems = Object.entries(cart).flatMap(([id, qty]) => {
+    const product = products.find((item) => item.id === id);
+    return product
+      ? [
+          {
+            ...product,
             qty,
-            price,
-            image,
-            lineTotal,
-          }))
-        )
-      )
-    : '';
-
-  const ordersLink = cartItems.length
-    ? `/orders?items=${cartDataParam}`
-    : '/orders';
-
-  const filtered = products.filter((p) => {
-    const q = query.trim().toLowerCase();
-    const matchesQuery = !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
-    const matchesCategory = category === 'todas' || categoryOf(p) === category;
-    const min = parseFloat(minPrice);
-    const max = parseFloat(maxPrice);
-    const matchesMin = Number.isNaN(min) ? true : p.price >= min;
-    const matchesMax = Number.isNaN(max) ? true : p.price <= max;
-    return matchesQuery && matchesCategory && matchesMin && matchesMax;
+            lineTotal: Math.round(product.price * qty * 100) / 100,
+          },
+        ]
+      : [];
   });
+  const total = cartItems.reduce((sum, item) => sum + item.lineTotal, 0);
+  const itemCount = cartItems.reduce((sum, item) => sum + item.qty, 0);
+  const ordersLink = cartItems.length
+    ? `/orders?items=${encodeURIComponent(JSON.stringify(cartItems.map(({ id, name, qty, price, image, lineTotal }) => ({ id, name, qty, price, image, lineTotal }))))}`
+    : "/orders";
+  const min = Number.parseFloat(minPrice);
+  const max = Number.parseFloat(maxPrice);
+  const invalidRange =
+    Number.isFinite(min) && Number.isFinite(max) && min > max;
+  const filtered = products
+    .filter((product) => {
+      const search = normalize(query.trim());
+      return (
+        (category === "todas" || product.category === category) &&
+        (!styleFilter || product.label === styleFilter) &&
+        (!search ||
+          normalize(product.name + " " + product.description).includes(
+            search,
+          )) &&
+        (Number.isNaN(min) || product.price >= min) &&
+        (Number.isNaN(max) || product.price <= max)
+      );
+    })
+    .sort((a, b) => {
+      if (sortOrder === "price-asc")
+        return a.price - b.price || a.name.localeCompare(b.name, "pt-PT");
+      if (sortOrder === "price-desc")
+        return b.price - a.price || a.name.localeCompare(b.name, "pt-PT");
+      if (sortOrder === "name") return a.name.localeCompare(b.name, "pt-PT");
+      return 0;
+    });
+  const hasFilters = Boolean(
+    query || category !== "todas" || minPrice || maxPrice || styleFilter,
+  );
+  const activeFilterCount = [
+    category !== "todas",
+    minPrice,
+    maxPrice,
+    styleFilter,
+  ].filter(Boolean).length;
+  const closeFilters = () => {
+    setFiltersOpen(false);
+    filterButton.current?.focus({ preventScroll: true });
+  };
+  const clearFilters = () => {
+    setQuery("");
+    setCategory("todas");
+    setMinPrice("");
+    setMaxPrice("");
+    setStyleFilter("");
+  };
+  const goToCart = () => {
+    const element = document.getElementById("cart");
+    element?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
+    element?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="space-y-10">
-      <header
-        data-reveal
-        className="translate-y-6 space-y-4 text-center opacity-0"
-        style={{ transitionDelay: '0.05s' }}
-      >
-        <span className="inline-flex items-center rounded-full border border-amberglass/40 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-amberglass">
-          MasterBeer Shop
-        </span>
-        <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">A loja oficial da MasterFork</h1>
-        <p className="mx-auto max-w-3xl text-sm leading-relaxed text-bark-100/80 sm:text-base">
-          Adicione produtos ao carrinho, explore packs especiais e finalize a encomenda com um clique. Mantemos o stock actualizado e sugestões de harmonização.
-        </p>
+    <div className="mf-editorial-page masterbeer-page">
+      <header className="mb-hero">
+        <div className="mb-hero-top">
+          <Link href="/">MASTERFORK / A NOSSA SELEÇÃO</Link>
+          <span>CERVEJAS · PACKS · ACESSÓRIOS</span>
+        </div>
+        <div className="mb-hero-grid">
+          <div>
+            <p className="mf-eyebrow">À MESA. ENTRE AMIGOS. À SUA ESCOLHA.</p>
+            <h1>
+              MasterBeer<span>.</span>
+            </h1>
+            <p className="mb-hero-tagline">
+              O próximo brinde
+              <br />
+              tem a sua assinatura.
+            </p>
+            <p className="mb-hero-description">
+              Rótulos com personalidades diferentes, packs para descobrir e
+              acessórios para servir. Explore a seleção da MasterFork.
+            </p>
+            <a href="#collection" className="mf-button">
+              Explorar a coleção
+            </a>
+          </div>
+          <figure className="mb-hero-product">
+            <span className="mb-hero-product-label">EM DESTAQUE / LOIRA</span>
+            <Image
+              src="/images/masterbeer/loira.webp"
+              alt="MasterBeer Loira, imagem do catálogo oficial da MasterFork"
+              width={768}
+              height={768}
+              priority
+              sizes="(max-width: 760px) 90vw, 40vw"
+            />
+            <figcaption>
+              MASTERBEER <span>BY MASTERFORK</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div className="mb-hero-bottom">
+          <span>ESCOLHA O SEU RÓTULO. PREPARE O ENCONTRO.</span>
+          <button type="button" onClick={goToCart}>
+            <BagIcon /> O seu carrinho{" "}
+            <span aria-live="polite">({itemCount})</span>
+          </button>
+        </div>
       </header>
 
       <section
-        data-reveal
-        className="flex translate-y-6 flex-col gap-6 rounded-3xl border border-bark-800/60 bg-bark-900/70 p-6 opacity-0 shadow-brand backdrop-blur-md"
-        aria-label="Procurar e filtrar produtos"
-        style={{ transitionDelay: '0.12s' }}
+        id="collection"
+        className="mb-collection"
+        aria-labelledby="collection-title"
       >
-        <div className="flex flex-col gap-3">
-          <label htmlFor="search" className="text-sm font-semibold text-bark-100">
-            Procurar produtos
-          </label>
-          <div className="flex items-center gap-3 rounded-2xl border border-bark-700/60 bg-bark-950/60 px-4 py-3">
-            <svg className="h-5 w-5 text-amberglass" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 14 15.5l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"
-              />
-            </svg>
-            <input
-              id="search"
-              type="search"
-              placeholder="Procurar por rótulo ou descrição..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full bg-transparent text-sm text-bark-100 outline-none placeholder:text-bark-500"
-            />
+        <div className="mb-collection-heading">
+          <div>
+            <p className="mf-eyebrow">A COLEÇÃO MASTERBEER</p>
+            <h2 id="collection-title">Encontre o seu favorito.</h2>
           </div>
+          <p>
+            Escolha os produtos e as quantidades.
+            <br />O seu pedido segue no próximo passo.
+          </p>
         </div>
-
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-bark-100">Categoria</span>
-            <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              {['todas', 'cerveja', 'pack', 'acessorio', 'outros'].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`${pillBase} border text-xs uppercase tracking-wide ${
-                    category === c
-                      ? 'border-amberglass/70 bg-amberglass/20 text-amberglass'
-                      : 'border-bark-700/60 bg-bark-950/60 text-bark-200 hover:border-amberglass/40 hover:text-amberglass'
-                  }`}
-                  aria-pressed={category === c}
-                  onClick={() => setCategory(c)}
+        <div
+          className="mb-filters"
+          role="search"
+          aria-label="Procurar e filtrar produtos"
+        >
+          <div className="mb-filter-toolbar">
+            <div className="mb-search-field">
+              <label htmlFor="product-search">Procurar na coleção</label>
+              <div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
                 >
-                  {c}
-                </button>
-              ))}
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m16 16 5 5" />
+                </svg>
+                <input
+                  id="product-search"
+                  type="search"
+                  placeholder="Um rótulo, um pack, uma ideia…"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="mb-sort-field">
+              <label id="product-sort-label" htmlFor="product-sort">
+                Ordenar por
+              </label>
+              <SelectField
+                id="product-sort"
+                labelId="product-sort-label"
+                value={sortOrder}
+                onChange={setSortOrder}
+                options={[
+                  { value: "featured", label: "Seleção MasterBeer" },
+                  { value: "price-asc", label: "Preço: menor primeiro" },
+                  { value: "price-desc", label: "Preço: maior primeiro" },
+                  { value: "name", label: "Nome: A a Z" },
+                ]}
+              />
+            </div>
+            <button
+              ref={filterButton}
+              type="button"
+              className="mb-filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="mb-filter-panel"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-label={
+                activeFilterCount
+                  ? `Filtros, ${activeFilterCount} ativos`
+                  : "Filtros"
+              }
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 17h16" />
+                <circle cx="8" cy="7" r="2" fill="currentColor" />
+                <circle cx="16" cy="17" r="2" fill="currentColor" />
+              </svg>
+              Filtros{" "}
+              {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+            </button>
+          </div>
+          <div
+            id="mb-filter-panel"
+            className="mb-filter-panel"
+            hidden={!filtersOpen}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                closeFilters();
+              }
+            }}
+          >
+            <div className="mb-filter-panel-heading">
+              <div>
+                <p className="mf-eyebrow">À SUA MEDIDA</p>
+                <h3>Afine a sua escolha.</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeFilters}
+                aria-label="Fechar filtros"
+              >
+                ×
+              </button>
+            </div>
+            <div className="mb-filter-panel-fields">
+              <div className="mb-style-field">
+                <label id="beer-style-label" htmlFor="beer-style">
+                  Rótulo
+                </label>
+                <SelectField
+                  id="beer-style"
+                  labelId="beer-style-label"
+                  value={styleFilter}
+                  onChange={(value) => {
+                    setStyleFilter(value);
+                    if (value) setCategory("cerveja");
+                  }}
+                  options={[
+                    { value: "", label: "Todos os rótulos" },
+                    ...products
+                      .filter((product) => product.category === "cerveja")
+                      .map((product) => ({
+                        value: product.label,
+                        label: product.label,
+                      })),
+                  ]}
+                />
+              </div>
+              <div className="mb-price-field">
+                <label htmlFor="price-min">Preço mínimo (€)</label>
+                <input
+                  id="price-min"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  placeholder="0"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                />
+              </div>
+              <div className="mb-price-field">
+                <label htmlFor="price-max">Preço máximo (€)</label>
+                <input
+                  id="price-max"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  placeholder="Sem limite"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                  aria-invalid={invalidRange}
+                  aria-describedby={
+                    invalidRange ? "price-range-error" : undefined
+                  }
+                />
+              </div>
+            </div>
+            {invalidRange && (
+              <p id="price-range-error" className="mb-range-error" role="alert">
+                O preço máximo deve ser igual ou superior ao mínimo.
+              </p>
+            )}
+            <div className="mb-filter-panel-actions">
+              <button
+                type="button"
+                className="mf-text-link"
+                onClick={clearFilters}
+              >
+                Repor filtros <span aria-hidden="true">↺</span>
+              </button>
+              <button
+                type="button"
+                className="mf-button"
+                onClick={closeFilters}
+              >
+                Ver {filtered.length}{" "}
+                {filtered.length === 1 ? "produto" : "produtos"}{" "}
+              </button>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-bark-100">Preço mínimo (€)</span>
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={minPrice}
-                onChange={(e) => setMinPrice(e.target.value)}
-                className="w-full rounded-2xl border border-bark-700/60 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-bark-100">Preço máximo (€)</span>
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(e.target.value)}
-                className="w-full rounded-2xl border border-bark-700/60 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
-              />
-            </label>
+          <div className="mb-categories" role="group" aria-label="Categoria">
+            {categories.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={category === item.value}
+                onClick={() => {
+                  setCategory(item.value);
+                  if (item.value === "pack" || item.value === "acessorio")
+                    setStyleFilter("");
+                }}
+              >
+                {item.label}
+                <span>
+                  {item.value === "todas"
+                    ? products.length
+                    : products.filter(
+                        (product) => product.category === item.value,
+                      ).length}
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
-      </section>
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-        <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-label="Lista de produtos">
-          {filtered.length === 0 && (
-            <p className="text-center text-sm text-bark-400">
-              Sem resultados para a pesquisa actual. Ajuste os filtros e tente novamente.
-            </p>
-          )}
-          {filtered.map((p, index) => (
-            <ProductCard key={p.id} p={p} qty={cart[p.id] || 0} add={add} dec={dec} index={index} />
-          ))}
-        </section>
-
-        <aside
-          data-reveal
-          className="flex h-fit translate-y-6 flex-col gap-6 rounded-3xl border border-bark-800/60 bg-bark-900/70 p-6 opacity-0 shadow-brand backdrop-blur-md"
-          id="cart"
-          aria-label="Carrinho de compras"
-          style={{ transitionDelay: '0.12s' }}
-        >
-          <div>
-            <h2 className="text-2xl font-semibold text-white">Carrinho</h2>
-            <p className="text-sm text-bark-100/70">Resumo dos produtos seleccionados.</p>
-          </div>
-          {cartItems.length === 0 ? (
-            <p className="rounded-2xl border border-bark-800/70 bg-bark-950/60 px-4 py-6 text-center text-sm text-bark-400">
-              Ainda não adicionou produtos. Explore os rótulos MasterBeer.
-            </p>
-          ) : (
-            <ul className="space-y-4">
-              {cartItems.map((it) => (
-                <li
-                  key={it.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-bark-800/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100/80"
+          {hasFilters && (
+            <div className="mb-active-filters" aria-label="Filtros aplicados">
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Remover pesquisa"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex gap-3">
-                      <div className="h-14 w-14 overflow-hidden rounded-xl border border-bark-800/70 bg-bark-900/60">
-                        {it.image ? (
-                          <Image
-                            src={it.image}
-                            alt={it.name}
-                            width={56}
-                            height={56}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-lg">🍺</div>
-                        )}
-                      </div>
-                      <div className="flex flex-col">
-                        <strong className="text-white">{it.name}</strong>
-                        <div className="text-xs text-bark-400">€{it.price.toFixed(2)} unidade</div>
+                  Pesquisa: {query} <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {category !== "todas" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory("todas");
+                    setStyleFilter("");
+                  }}
+                  aria-label="Remover filtro de categoria"
+                >
+                  {categories.find((item) => item.value === category)?.label}{" "}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {styleFilter && (
+                <button
+                  type="button"
+                  onClick={() => setStyleFilter("")}
+                  aria-label="Remover filtro de rótulo"
+                >
+                  {styleFilter} <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {minPrice && (
+                <button
+                  type="button"
+                  onClick={() => setMinPrice("")}
+                  aria-label="Remover preço mínimo"
+                >
+                  Desde {price(Number(minPrice))}{" "}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {maxPrice && (
+                <button
+                  type="button"
+                  onClick={() => setMaxPrice("")}
+                  aria-label="Remover preço máximo"
+                >
+                  Até {price(Number(maxPrice))}{" "}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mb-store-layout">
+          <div className="mb-catalogue">
+            <div className="mb-results">
+              <p aria-live="polite">
+                {filtered.length}{" "}
+                {filtered.length === 1 ? "produto" : "produtos"}
+              </p>
+              {hasFilters && (
+                <button type="button" onClick={clearFilters}>
+                  Limpar filtros <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </div>
+            {filtered.length ? (
+              <div className="mb-product-grid">
+                {filtered.map((product) => (
+                  <article
+                    className="mb-product"
+                    key={product.id}
+                    style={{ "--product-color": product.color }}
+                  >
+                    <div className="mb-product-image">
+                      <span className="mb-product-type">{product.label}</span>
+                      <Image
+                        src={product.image}
+                        alt={product.name}
+                        width={768}
+                        height={768}
+                        sizes="(max-width: 600px) 100vw, (max-width: 1050px) 45vw, 24vw"
+                      />
+                    </div>
+                    <div className="mb-product-copy">
+                      <h3>{product.name}</h3>
+                      <p>{product.description}</p>
+                      <div className="mb-product-bottom">
+                        <strong>{price(product.price)}</strong>
+                        <Quantity
+                          product={product}
+                          quantity={cart[product.id] || 0}
+                          add={add}
+                          decrement={decrement}
+                          setQuantity={setQuantity}
+                        />
                       </div>
                     </div>
-                    <span className="text-sm font-semibold text-amberglass">€{it.lineTotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      className={`${pillBase} border border-bark-700/60 bg-bark-900/60 text-xs uppercase tracking-wide hover:border-amberglass/60`}
-                      onClick={() => dec(it.id)}
-                    >
-                      -
-                    </button>
-                    <button
-                      type="button"
-                      className={`${pillBase} border border-bark-700/60 bg-bark-900/60 text-xs uppercase tracking-wide hover:border-amberglass/60`}
-                      onClick={() => add(it.id)}
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      className={`${pillBase} border border-bark-700/60 bg-bark-900/60 text-xs uppercase tracking-wide text-red-300 hover:border-red-400 hover:text-red-200`}
-                      onClick={() => removeItem(it.id)}
-                    >
-                      Remover
-                    </button>
-                    <span className="ml-auto text-xs text-bark-400">Qtd: {it.qty}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center justify-between rounded-2xl border border-bark-800/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100">
-            <span>Total</span>
-            <strong className="text-lg text-amberglass">€{total.toFixed(2)}</strong>
-          </div>
-          <div className="flex flex-col gap-3">
-            {cartItems.length === 0 ? (
-              <button
-                className={`${pillBase} bg-bark-800/70 text-bark-500`}
-                type="button"
-                disabled
-              >
-                Finalizar encomenda
-              </button>
+                  </article>
+                ))}
+              </div>
             ) : (
-              <Link href={ordersLink} className={`${pillBase} bg-amber-gradient text-bark-900 shadow-soft hover:shadow-brand`}>
-                Finalizar encomenda
-              </Link>
+              <div className="mb-empty-results">
+                <h3>Vamos tentar outra escolha?</h3>
+                <p>Não encontrámos produtos com estes filtros.</p>
+                <button
+                  className="mf-button"
+                  type="button"
+                  onClick={clearFilters}
+                >
+                  Ver toda a coleção
+                </button>
+              </div>
             )}
           </div>
-        </aside>
-      </div>
-
-      <button
-        type="button"
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-3 rounded-full border border-amberglass/40 bg-amber-gradient px-5 py-3 text-sm font-semibold text-bark-900 shadow-soft transition hover:shadow-brand sm:hidden"
-        onClick={() => {
-          const el = typeof document !== 'undefined' && document.getElementById('cart');
-          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }}
-        aria-label="Ir para o carrinho"
-      >
-        <span aria-hidden="true">🛒</span>
-        <span>Carrinho ({cartItems.reduce((n, it) => n + it.qty, 0)})</span>
-      </button>
+          <aside
+            id="cart"
+            className="mb-cart"
+            aria-labelledby="cart-title"
+            tabIndex={-1}
+          >
+            <div className="mb-cart-heading">
+              <BagIcon />
+              <h2 id="cart-title">O seu carrinho</h2>
+              <span aria-live="polite">{itemCount}</span>
+            </div>
+            {cartItems.length ? (
+              <ul className="mb-cart-items">
+                {cartItems.map((item) => (
+                  <li key={item.id}>
+                    <div className="mb-cart-item-top">
+                      <Image src={item.image} alt="" width={56} height={64} />
+                      <div>
+                        <h3>{item.name}</h3>
+                        <p>{price(item.price)} / unidade</p>
+                      </div>
+                      <strong>{price(item.lineTotal)}</strong>
+                    </div>
+                    <div className="mb-cart-item-controls">
+                      <Quantity
+                        product={item}
+                        quantity={item.qty}
+                        add={add}
+                        decrement={decrement}
+                        setQuantity={setQuantity}
+                        cart
+                      />
+                      <button
+                        type="button"
+                        className="mb-remove"
+                        onClick={() => remove(item.id)}
+                        aria-label={`Remover ${item.name} do carrinho`}
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mb-cart-empty">
+                <BagIcon />
+                <p>O seu próximo brinde começa por uma escolha.</p>
+                <span>Adicione um produto à coleção que quer levar.</span>
+              </div>
+            )}
+            <div className="mb-cart-total">
+              <span>Total dos produtos</span>
+              <strong>{price(total)}</strong>
+            </div>
+            {cartItems.length ? (
+              <Link href={ordersLink} className="mf-button mb-checkout">
+                Finalizar encomenda
+              </Link>
+            ) : (
+              <button className="mf-button mb-checkout" type="button" disabled>
+                Finalizar encomenda
+              </button>
+            )}
+            <p className="mb-cart-note">
+              No próximo passo pode rever os produtos e enviar o pedido à
+              MasterFork.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section className="mb-service-note">
+        <p className="mf-eyebrow">MASTERBEER / MASTERFORK</p>
+        <h2>
+          Uma escolha para a mesa.
+          <br />
+          Uma conversa para o seu negócio.
+        </h2>
+        <Link href="/contacts" className="mf-text-link">
+          Fale connosco
+        </Link>
+      </section>
+      {!mobileCartHidden && (
+        <button
+          type="button"
+          className="mb-mobile-cart"
+          onClick={goToCart}
+          aria-label={`Ver carrinho, ${itemCount} produtos`}
+        >
+          <BagIcon />
+          <span>Carrinho ({itemCount})</span>
+          <strong>{price(total)}</strong>
+        </button>
+      )}
     </div>
   );
 }
