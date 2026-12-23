@@ -1,17 +1,18 @@
 {
   "name": "masterfork",
   "private": true,
+  "packageManager": "pnpm@10.20.0",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "build": "npm -ws --if-present run build",
-    "lint": "npm -ws --if-present run lint",
-    "test": "npm -ws --if-present run test",
-    "dev:frontend": "npm --prefix apps/frontend run dev",
-    "dev:backend": "npm --prefix apps/backend start",
-    "dev:server": "npm --prefix apps/server run dev"
+    "build": "pnpm -r --if-present run build",
+    "lint": "pnpm -r --if-present run lint",
+    "test": "pnpm -r --if-present run test",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "dev:backend": "pnpm --filter masterfork-backend start",
+    "dev:server": "pnpm --filter masterfork-server dev"
   },
   "devDependencies": {
     "@masterfork/config": "workspace:*",

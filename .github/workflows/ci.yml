@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   frontend:
@@ -13,51 +13,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node (cache)
-        if: ${{ hashFiles('package-lock.json') != '' && github.actor != 'nektos/act' }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.20.0
+          run_install: false
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      - name: Setup Node (no cache)
-        if: ${{ hashFiles('package-lock.json') == '' || github.actor == 'nektos/act' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
       - name: Install (root)
-        shell: bash
-        run: |
-          set +e
-          if [ -f package-lock.json ]; then
-            echo "Lockfile found, trying npm ci"
-            npm ci
-            status=$?
-            if [ $status -ne 0 ]; then
-              echo "npm ci failed ($status), falling back to npm install"
-              npm install
-            fi
-          else
-            echo "No lockfile found, running npm install"
-            npm install
-          fi
-          set -e
+        run: pnpm install --frozen-lockfile
+
       - name: Lint
-        shell: bash
-        run: |
-          if [ -x apps/frontend/node_modules/.bin/eslint ] || [ -x node_modules/.bin/eslint ]; then
-            npm -w apps/frontend run lint
-          else
-            echo "no eslint installed, skipping"
-          fi
+        run: pnpm --filter frontend run lint
+
       - name: Build
-        run: npm -w apps/frontend run build
+        run: pnpm --filter frontend run build
+
       - name: Test
         if: ${{ env.ACT != 'true' }}
         env:
           CI: true
         run: |
-          if npm -w apps/frontend run | grep -q " test"; then npm -w apps/frontend test -- --watch=false; else echo "no test script"; fi
+          if pnpm --filter frontend run | grep -q " test"; then pnpm --filter frontend run test -- --watch=false; else echo "no test script"; fi
 
   backend:
     name: Backend (HTTP service)
@@ -65,91 +49,60 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node (cache)
-        if: ${{ hashFiles('package-lock.json') != '' && github.actor != 'nektos/act' }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.20.0
+          run_install: false
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      - name: Setup Node (no cache)
-        if: ${{ hashFiles('package-lock.json') == '' || github.actor == 'nektos/act' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
       - name: Install (root)
-        shell: bash
-        run: |
-          set +e
-          if [ -f package-lock.json ]; then
-            echo "Lockfile found, trying npm ci"
-            npm ci
-            status=$?
-            if [ $status -ne 0 ]; then
-              echo "npm ci failed ($status), falling back to npm install"
-              npm install
-            fi
-          else
-            echo "No lockfile found, running npm install"
-            npm install
-          fi
-          set -e
+        run: pnpm install --frozen-lockfile
+
       - name: Lint
-        shell: bash
-        run: |
-          if [ -x apps/backend/node_modules/.bin/eslint ] || [ -x node_modules/.bin/eslint ]; then
-            npm -w apps/backend run lint
-          else
-            echo "no eslint installed, skipping"
-          fi
+        run: pnpm --filter masterfork-backend run lint
+
       - name: Test
         env:
           CI: true
-        run: |
-          if npm -w apps/backend run | grep -q " test"; then npm -w apps/backend test; else echo "no test script"; fi
+        run: pnpm --filter masterfork-backend run test
 
   server:
     name: Server (Express + Prisma)
     runs-on: ubuntu-latest
     env:
-      # Keep Prisma CLI happy without needing a DB in CI
       DATABASE_URL: postgresql://user:password@localhost:5432/postgres
       SHADOW_DATABASE_URL: postgresql://user:password@localhost:5432/postgres-shadow
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node (cache)
-        if: ${{ hashFiles('package-lock.json') != '' && github.actor != 'nektos/act' }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.20.0
+          run_install: false
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      - name: Setup Node (no cache)
-        if: ${{ hashFiles('package-lock.json') == '' || github.actor == 'nektos/act' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
       - name: Install (root)
-        shell: bash
-        run: |
-          set +e
-          if [ -f package-lock.json ]; then
-            echo "Lockfile found, trying npm ci"
-            npm ci
-            status=$?
-            if [ $status -ne 0 ]; then
-              echo "npm ci failed ($status), falling back to npm install"
-              npm install
-            fi
-          else
-            echo "No lockfile found, running npm install"
-            npm install
-          fi
-          set -e
+        run: pnpm install --frozen-lockfile
+
       - name: Generate Prisma Client
-        run: |
-          if npm -w apps/server run | grep -q "prisma:generate"; then npm -w apps/server run prisma:generate; else echo "no prisma generate"; fi
+        run: pnpm --filter masterfork-server run prisma:generate
+
       - name: Lint
         run: |
-          if npm -w apps/server run | grep -q " lint"; then npm -w apps/server run lint; else echo "no lint script"; fi
+          if pnpm --filter masterfork-server run | grep -q " lint"; then pnpm --filter masterfork-server run lint; else echo "no lint script"; fi

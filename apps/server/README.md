@@ -1,25 +1,39 @@
 # Masterfork Server
 
-This directory contains the database schema and tooling configured with [Prisma](https://www.prisma.io/).
+This directory contains the Express data service and Prisma tooling used by the MasterFork order and training flows.
 
 ## Setup
 
 1. Install dependencies
 
    ```bash
-   npm install
+   pnpm install
    ```
 
-2. Run database migrations
+2. Configure `apps/server/.env` with `DATABASE_URL`, `SHADOW_DATABASE_URL`, `PORT`, `JWT_SECRET` (the same value as in `apps/backend/.env`) and `ADMIN_API_KEY` (at least 32 characters, sent in the `X-Admin-Key` header to read `/admin/*` and `GET /training`; without it those routes stay closed)
+
+3. Generate Prisma Client
 
    ```bash
-   npx prisma migrate dev
+   pnpm run prisma:generate
    ```
 
-3. Seed the database with sample products
+4. Run database migrations
 
    ```bash
-   npx prisma db seed
+   pnpm run prisma:migrate
    ```
 
-The default database is a local SQLite file located at `apps/server/dev.db`. Update the `DATABASE_URL` value in `.env` if you prefer another provider.
+5. Seed sample data if needed
+
+   ```bash
+   pnpm run prisma:seed
+   ```
+
+6. Start the service in watch mode
+
+   ```bash
+   pnpm run dev
+   ```
+
+The local service runs on port `3002` by default. The PostgreSQL connection is configured through `DATABASE_URL` and `SHADOW_DATABASE_URL` in `.env`.
