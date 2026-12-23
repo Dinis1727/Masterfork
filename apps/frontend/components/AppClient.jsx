@@ -12,7 +12,7 @@ export default function AppClient() {
       })
       .catch((err) => {
         // eslint-disable-next-line no-console
-        console.error('API offline:', err?.message || err);
+        console.warn('API offline:', err?.message || err);
       });
   }, []);
 

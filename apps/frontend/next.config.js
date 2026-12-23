@@ -29,6 +29,8 @@ const nextConfig = {
   // App Router is stable by default in Next 13+; no experimental flag needed
   reactStrictMode: true,
   poweredByHeader: false,
+  // Esconde o botão "N" do Next.js durante o desenvolvimento
+  devIndicators: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 };
 
