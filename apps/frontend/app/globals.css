@@ -7,16 +7,16 @@
     color-scheme: light;
   }
 
-  html {
-    @apply scroll-smooth;
-  }
-
   body {
-    @apply font-sans bg-bark-950 text-bark-50 antialiased selection:bg-amberglass/80 selection:text-bark-900;
+    @apply bg-white font-sans text-base leading-relaxed text-tinta antialiased selection:bg-laranja selection:text-black;
   }
 
-  main {
-    @apply w-full;
+  h1,
+  h2,
+  h3 {
+    @apply font-bold leading-[1.02] tracking-[-0.02em];
+    font-stretch: 80%;
+    text-wrap: balance;
   }
 
   a {
@@ -26,11 +26,141 @@
   img {
     @apply max-w-full;
   }
+
+  :focus-visible {
+    outline: 3px solid #f47a1f;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      @apply scroll-smooth;
+    }
+  }
 }
 
-@layer utilities {
-  .sr-only {
-    @apply absolute -m-px h-px w-px overflow-hidden whitespace-nowrap border-0 p-0;
-    clip: rect(0, 0, 0, 0);
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-site px-5 sm:px-8;
+  }
+
+  .page {
+    @apply mx-auto w-full max-w-site px-5 py-12 sm:px-8 md:py-16;
+  }
+
+  /* Letra de cartaz: a mesma família, mais estreita e mais pesada */
+  .poster {
+    @apply font-extrabold leading-[0.88] tracking-[-0.012em];
+    font-stretch: 75%;
+  }
+
+  .page-title {
+    @apply text-6xl leading-[0.95] sm:text-8xl sm:leading-[0.92];
+  }
+
+  .section-title {
+    @apply text-5xl leading-[0.96] sm:text-7xl sm:leading-[0.94];
+  }
+
+  .lead {
+    @apply max-w-[56ch] text-xl leading-relaxed text-tinta-suave;
+  }
+
+  .btn {
+    @apply inline-flex min-h-[3.25rem] items-center justify-center rounded-full px-7 py-2 text-base font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-laranja text-black hover:bg-laranja-claro;
+  }
+
+  .btn-secondary {
+    @apply border border-tinta bg-transparent text-tinta hover:bg-tinta hover:text-white;
+  }
+
+  .text-link {
+    @apply font-semibold underline decoration-laranja decoration-2 underline-offset-4 hover:decoration-4;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-cinza-linha bg-white px-4 py-3 text-base text-tinta transition-colors placeholder:text-tinta-suave/80 hover:border-tinta-suave focus:border-tinta aria-[invalid=true]:border-erro;
+  }
+
+  .field-label {
+    @apply text-sm font-medium;
+  }
+
+  .field-error {
+    @apply text-base font-medium text-erro;
+  }
+
+  .panel {
+    @apply bg-cinza p-6 sm:p-8;
+  }
+
+  .notice-ok {
+    @apply rounded border-l-8 border-certo bg-certo/10 px-4 py-3 text-base font-medium text-tinta;
+  }
+
+  .notice-error {
+    @apply rounded border-l-8 border-erro bg-erro/10 px-4 py-3 text-base font-medium text-tinta;
+  }
+}
+
+/* Cabeçalho sempre transparente: a cor do texto segue a zona que está por baixo. */
+.site-header {
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s;
+}
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -2.5rem;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: linear-gradient(rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.75) 45%, transparent);
+}
+.site-header[data-tone='dark']::before {
+  background: linear-gradient(rgb(6 20 17 / 0.7), transparent);
+}
+.site-header[data-scrolled='true']::before {
+  opacity: 1;
+}
+.site-header[data-hidden='true']:not(:focus-within) {
+  transform: translateY(-105%);
+}
+.site-header[data-open='true']::before {
+  opacity: 0;
+}
+
+/* Páginas sem fotografia no topo começam abaixo do cabeçalho */
+main:not(:has(.hero)) {
+  padding-top: 5.5rem;
+}
+
+/* Cinco cervejas, cinco cores: o painel escolhido abre */
+.beer-panel {
+  flex: 1 1 0%;
+  transition: flex-grow 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.beer-panel[data-open='true'] {
+  flex-grow: 2.3;
+}
+@media (max-width: 1023px) {
+  .beer-panel {
+    flex: none;
+    height: 5rem;
+    transition: height 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .beer-panel[data-open='true'] {
+    height: 25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header::before,
+  .beer-panel {
+    transition: none;
   }
 }

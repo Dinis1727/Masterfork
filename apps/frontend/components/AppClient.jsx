@@ -1,12 +1,9 @@
 "use client";
 import React from 'react';
-import useRevealOnScroll from '../hooks/useRevealOnScroll';
 import { HealthAPI } from '../lib/api';
 
-// Global client-side effects: reveal-on-scroll + API health ping
+// Global client-side effect: API health ping
 export default function AppClient() {
-  useRevealOnScroll();
-
   React.useEffect(() => {
     HealthAPI.ping()
       .then((res) => {

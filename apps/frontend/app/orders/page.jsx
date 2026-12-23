@@ -6,9 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { OrdersAPI } from '../../lib/api';
-
-const pillBase =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-full px-5 py-2 font-semibold tracking-wide transition duration-200';
+import { findItem, formatPrice } from '../../lib/products';
 
 const schema = z.object({
   name: z.string().min(2, 'Nome obrigatório'),
@@ -35,18 +33,17 @@ function CartPrefill({ setCartDetails }) {
           parsedItems = raw
             .map((item) => {
               if (!item) return null;
-              const qty = Number(item.qty) || 0;
-              if (qty <= 0) return null;
-              const price = Number(item.price) || 0;
-              const lineRaw = Number(item.lineTotal);
-              const lineTotal = Number.isFinite(lineRaw) ? lineRaw : Math.round(price * qty * 100) / 100;
+              const qty = Math.floor(Number(item.qty)) || 0;
+              // O nome e o preço vêm sempre do catálogo, nunca do endereço da página
+              const product = findItem(String(item.id));
+              if (!product || qty <= 0) return null;
               return {
-                id: item.id ? String(item.id) : String(item.name || 'item'),
-                name: item.name ? String(item.name) : 'Item',
+                id: product.id,
+                name: product.detail ? `${product.name}, ${product.detail}` : product.name,
                 qty,
-                price: Math.round(price * 100) / 100,
-                image: item.image && typeof item.image === 'string' ? item.image : '',
-                lineTotal: Math.round(lineTotal * 100) / 100,
+                price: product.price,
+                image: product.image,
+                lineTotal: Math.round(product.price * qty * 100) / 100,
               };
             })
             .filter(Boolean);
@@ -181,19 +178,13 @@ export default function OrdersPage() {
   }, [success]);
 
   return (
-    <div className="space-y-10">
+    <div className="page space-y-10">
       <header
-        data-reveal
-        className="translate-y-6 space-y-3 opacity-0"
-        style={{ transitionDelay: '0.05s' }}
+        className="space-y-3"
       >
-        <span className="inline-flex items-center rounded-full border border-amberglass/40 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-amberglass">
-          Finalizar encomenda
-        </span>
-        <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">Detalhes para faturação</h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-bark-100/80 sm:text-base">
-          Confirme os dados de faturação e envie o pedido. Após recepção, a nossa equipa valida a disponibilidade, envia
-          a fatura e agenda a entrega ou recolha no showroom MasterFork.
+        <h1 className="page-title">Finalizar encomenda</h1>
+        <p className="lead">
+          Indique os dados para a fatura. Confirmamos se há stock, enviamos a fatura e combinamos a entrega ou a recolha em Ovar.
         </p>
       </header>
 
@@ -204,57 +195,55 @@ export default function OrdersPage() {
       {success && (
         <div
           ref={successMessageRef}
-          className="rounded-3xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200"
-          style={{ transitionDelay: '0.1s' }}
+          className="notice-ok"
         >
-          Encomenda finalizada com sucesso! Em breve receberá um email com os próximos passos.
+          Encomenda confirmada. Vai receber um email com os próximos passos.
           {countdownLabel}
         </div>
       )}
 
       {success && lastSubmission && (
         <div
-          className="space-y-4 rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-6 text-sm text-bark-100"
-          style={{ transitionDelay: '0.11s' }}
+          className="panel space-y-4"
         >
-          <h3 className="text-base font-semibold text-emerald-200">Dados enviados</h3>
+          <h3 className="text-3xl">Dados enviados</h3>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-emerald-500/20 bg-bark-950/60 p-3">
-              <dt className="text-xs uppercase tracking-widest text-emerald-300/70">Nome</dt>
-              <dd className="text-sm text-emerald-100">{lastSubmission.name || '—'}</dd>
+            <div>
+              <dt className="font-semibold">Nome</dt>
+              <dd className="text-base text-tinta-suave">{lastSubmission.name || '—'}</dd>
             </div>
-            <div className="rounded-2xl border border-emerald-500/20 bg-bark-950/60 p-3">
-              <dt className="text-xs uppercase tracking-widest text-emerald-300/70">Estabelecimento</dt>
-              <dd className="text-sm text-emerald-100">{lastSubmission.business || '—'}</dd>
+            <div>
+              <dt className="font-semibold">Estabelecimento</dt>
+              <dd className="text-base text-tinta-suave">{lastSubmission.business || '—'}</dd>
             </div>
-            <div className="rounded-2xl border border-emerald-500/20 bg-bark-950/60 p-3">
-              <dt className="text-xs uppercase tracking-widest text-emerald-300/70">Email</dt>
-              <dd className="break-words text-sm text-emerald-100">{lastSubmission.email || '—'}</dd>
+            <div>
+              <dt className="font-semibold">Email</dt>
+              <dd className="break-words text-base text-tinta-suave">{lastSubmission.email || '—'}</dd>
             </div>
-            <div className="rounded-2xl border border-emerald-500/20 bg-bark-950/60 p-3">
-              <dt className="text-xs uppercase tracking-widest text-emerald-300/70">Observações</dt>
-              <dd className="whitespace-pre-wrap text-sm text-emerald-100">
+            <div>
+              <dt className="font-semibold">Observações</dt>
+              <dd className="whitespace-pre-wrap text-base text-tinta-suave">
                 {lastSubmission.message || '—'}
               </dd>
             </div>
           </dl>
           {Array.isArray(lastSubmission.items) && lastSubmission.items.length > 0 ? (
-            <div className="rounded-2xl border border-emerald-500/20 bg-bark-950/60 p-4">
-              <h4 className="text-sm font-semibold text-emerald-200">Resumo enviado</h4>
-              <ul className="mt-2 space-y-2 text-sm text-emerald-100/90">
+            <div>
+              <h4 className="text-2xl">Resumo enviado</h4>
+              <ul className="mt-2 space-y-2 text-base text-tinta-suave">
                 {lastSubmission.items.map((item) => (
                   <li key={item.id} className="flex justify-between gap-4">
                     <span>
                       {item.name} × {item.qty}
                     </span>
-                    <span>€{item.lineTotal?.toFixed(2)}</span>
+                    <span>{formatPrice(item.lineTotal || 0)}</span>
                   </li>
                 ))}
               </ul>
               {Number.isFinite(lastSubmission.total) ? (
-                <div className="mt-3 flex justify-between border-t border-emerald-500/20 pt-2 text-sm font-semibold text-emerald-200">
+                <div className="mt-3 flex justify-between border-t border-cinza-linha pt-2 text-base font-semibold text-tinta-suave">
                   <span>Total</span>
-                  <span>€{lastSubmission.total.toFixed(2)}</span>
+                  <span>{formatPrice(lastSubmission.total)}</span>
                 </div>
               ) : null}
             </div>
@@ -262,16 +251,14 @@ export default function OrdersPage() {
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <form
-          data-reveal
-          className="translate-y-6 space-y-6 rounded-3xl border border-bark-800/70 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md"
+          className="space-y-6"
           onSubmit={handleSubmit(onSubmit)}
-          style={{ transitionDelay: '0.12s' }}
         >
           <div className="grid gap-6 md:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <label htmlFor="name" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="name" className="field-label">
                 Nome
               </label>
               <input
@@ -279,13 +266,13 @@ export default function OrdersPage() {
                 {...register('name')}
                 type="text"
                 aria-invalid={!!errors.name}
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
-              {errors.name && <span className="text-sm text-red-300">{errors.name.message}</span>}
+              {errors.name && <span className="field-error">{errors.name.message}</span>}
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="business" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="business" className="field-label">
                 Nome do estabelecimento (opcional)
               </label>
               <input
@@ -293,13 +280,13 @@ export default function OrdersPage() {
                 {...register('business')}
                 type="text"
                 aria-invalid={!!errors.business}
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
-              {errors.business && <span className="text-sm text-red-300">{errors.business.message}</span>}
+              {errors.business && <span className="field-error">{errors.business.message}</span>}
             </div>
 
             <div className="flex flex-col gap-2 md:col-span-2">
-              <label htmlFor="email" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="email" className="field-label">
                 Email de faturação
               </label>
               <input
@@ -307,23 +294,23 @@ export default function OrdersPage() {
                 {...register('email')}
                 type="email"
                 aria-invalid={!!errors.email}
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
-              {errors.email && <span className="text-sm text-red-300">{errors.email.message}</span>}
+              {errors.email && <span className="field-error">{errors.email.message}</span>}
             </div>
 
             <div className="flex flex-col gap-2 md:col-span-2">
-              <label htmlFor="message" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="message" className="field-label">
                 Observações (opcional)
               </label>
               <textarea
                 id="message"
                 {...register('message')}
                 rows={6}
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
-              {errors.message && <span className="text-sm text-red-300">{errors.message.message}</span>}
-              <p className="text-xs text-bark-500">
+              {errors.message && <span className="field-error">{errors.message.message}</span>}
+              <p className="text-base text-tinta-suave">
                 Pode acrescentar indicações de entrega ou outra informação relevante. Limite de 2000 caracteres.
               </p>
             </div>
@@ -332,64 +319,62 @@ export default function OrdersPage() {
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              className={`${pillBase} bg-amber-gradient text-bark-900 shadow-soft hover:shadow-brand disabled:cursor-not-allowed disabled:opacity-60`}
+              className="btn btn-primary"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'A enviar...' : 'Confirmar Encomenda'}
+              {isSubmitting ? 'A enviar...' : 'Confirmar encomenda'}
             </button>
             {cartDetails.total > 0 && (
-              <span className="rounded-full border border-amberglass/40 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-amberglass">
-                Total estimado €{cartDetails.total.toFixed(2)}
+              <span className="font-semibold">
+                Total estimado {formatPrice(cartDetails.total)}
               </span>
             )}
           </div>
         </form>
 
         <aside
-          data-reveal
-          className="flex h-fit translate-y-6 flex-col gap-6 rounded-3xl border border-bark-800/70 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md"
-          style={{ transitionDelay: '0.18s' }}
+          className="panel flex h-fit flex-col gap-6"
         >
           <div className="space-y-3">
-            <h2 className="text-2xl font-semibold text-white">Resumo da encomenda</h2>
-            <p className="text-sm text-bark-100/70">
+            <h2 className="text-3xl">Resumo da encomenda</h2>
+            <p className="text-base text-tinta-suave">
               Os detalhes do carrinho são enviados juntamente com o formulário para acelerar a faturação.
             </p>
           </div>
 
           {cartDetails.items.length === 0 ? (
-            <div className="rounded-2xl border border-bark-800/70 bg-bark-950/60 px-4 py-6 text-sm text-bark-400">
+            <div>
               O carrinho está vazio. Volte à loja e adicione produtos antes de finalizar a encomenda.
             </div>
           ) : (
             <ul className="space-y-4">
               {cartDetails.items.map((item) => (
-                <li key={item.id} className="flex gap-3 rounded-2xl border border-bark-800/70 bg-bark-950/60 p-4">
+                <li key={item.id} className="flex gap-4">
                   {item.image ? (
                     <Image
                       src={item.image}
                       alt={item.name}
                       width={64}
                       height={64}
-                      className="h-16 w-16 rounded-xl object-cover"
+                      className="h-16 w-16 rounded object-cover"
                     />
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-bark-900 text-amberglass">🍺</div>
+                    <div className="flex h-16 w-16 items-center justify-center rounded bg-white" aria-hidden="true" />
                   )}
-                  <div className="flex flex-1 flex-col gap-1 text-sm text-bark-100/80">
-                    <strong className="text-white">{item.name}</strong>
-                    <span className="text-xs text-bark-500">Qtd: {item.qty}</span>
-                    <span className="text-sm font-semibold text-amberglass">€{item.lineTotal.toFixed(2)}</span>
+                  <div className="flex flex-1 flex-col gap-1 text-base text-tinta-suave">
+                    <strong>{item.name}</strong>
+                    <span className="text-base text-tinta-suave">Qtd: {item.qty}</span>
+                    <span className="text-base font-semibold">{formatPrice(item.lineTotal)}</span>
                   </div>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="rounded-2xl border border-bark-800/70 bg-bark-950/60 px-4 py-4 text-sm text-bark-100">
+          <div className="border-t-2 border-tinta pt-4">
             <div className="flex items-center justify-between">
               <span>Total</span>
-              <strong className="text-lg text-amberglass">€{cartDetails.total.toFixed(2)}</strong>
+              <strong className="text-2xl">{formatPrice(cartDetails.total)}</strong>
             </div>
           </div>
 

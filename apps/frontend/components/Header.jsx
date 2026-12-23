@@ -1,88 +1,118 @@
 "use client";
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from './AuthProvider';
 
-const pillBase =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-full px-5 py-2 font-semibold tracking-wide transition duration-200';
+const links = [
+  { href: '/services', label: 'Serviços' },
+  { href: '/training', label: 'Formação' },
+  { href: '/shop', label: 'Cerveja' },
+  { href: '/contacts', label: 'Contactos' },
+];
 
-const NavLink = ({ href, children, cta = false, onClick }) => {
-  const pathname = usePathname();
-  // Determine active link based on current pathname
-  const target = href.split('#')[0] || href;
-  const isActive = target === '/' ? pathname === '/' : pathname.startsWith(target);
-  const base = cta
-    ? `${pillBase} bg-amber-gradient text-bark-900 shadow-soft hover:-translate-y-0.5 hover:shadow-brand`
-    : `${pillBase} border border-transparent bg-transparent text-sm font-medium text-bark-100/90 hover:text-amberglass md:text-base`;
-  const cls = isActive
-    ? `${base} ${cta ? '' : 'border-amberglass/60 bg-amberglass/10 text-amberglass'}`
-    : base;
-  return (
-    <Link href={href} className={cls} onClick={onClick}>
-      {children}
-    </Link>
-  );
-};
+// Páginas que abrem com fotografia ou cor escura por baixo do cabeçalho
+const darkTop = ['/', '/services', '/training', '/shop', '/contacts'];
 
 export default function Header() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
+  const ref = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [view, setView] = useState({ dark: darkTop.includes(pathname), scrolled: false, hidden: false });
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  return (
-    <header className="sticky top-0 z-50 border-b border-bark-800/70 bg-bark-950/85 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-site items-center justify-between gap-4 px-4 py-4 sm:px-6 md:py-5">
-        <div className="flex w-full items-center justify-between gap-3 md:w-auto">
-          <Link href="/" aria-label="Ir para a página inicial" className="flex items-center gap-3">
-            <Image
-              src="/Masterfork-logotipo.png"
-              width={104}
-              height={104}
-              alt="Logótipo MasterFork"
-              className="h-12 w-auto md:h-14"
-              priority
-            />
-          </Link>
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-bark-700/60 bg-bark-800/60 text-bark-100 transition hover:border-amberglass/70 hover:text-amberglass md:hidden"
-            aria-expanded={menuOpen}
-            aria-controls="site-nav"
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            <span className="sr-only">{menuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}</span>
-            {/* eslint-disable tailwindcss/classnames-order */}
-            <span
-              aria-hidden="true"
-              className={`relative block h-0.5 w-6 rounded-full bg-current transition-all before:absolute before:block before:h-0.5 before:w-6 before:-translate-y-2 before:rounded-full before:bg-current before:transition-all after:absolute after:block after:h-0.5 after:w-6 after:translate-y-2 after:rounded-full after:bg-current after:transition-all ${
-                menuOpen ? 'rotate-45 before:-rotate-90 before:translate-y-0 after:hidden after:translate-y-0' : ''
-              }`}
-            />
-            {/* eslint-enable tailwindcss/classnames-order */}
-          </button>
-        </div>
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const line = ref.current.offsetHeight / 2;
+      const dark = [...document.querySelectorAll('[data-dark]')].some((el) => {
+        const box = el.getBoundingClientRect();
+        return box.top <= line && box.bottom >= line;
+      });
+      const moved = Math.abs(y - last) > 6;
+      const down = y > last;
+      setView((v) => {
+        const next = { dark, scrolled: y > 24, hidden: y < 140 ? false : moved ? down : v.hidden };
+        return next.dark === v.dark && next.scrolled === v.scrolled && next.hidden === v.hidden ? v : next;
+      });
+      if (moved) last = y;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [pathname]);
 
+  const account = !loading && user ? { href: '/profile', label: 'A minha conta' } : { href: '/login', label: 'Entrar' };
+  const light = menuOpen || view.dark;
+
+  return (
+    <header
+      ref={ref}
+      data-tone={light ? 'dark' : 'light'}
+      data-scrolled={view.scrolled}
+      data-hidden={view.hidden && !menuOpen}
+      data-open={menuOpen}
+      className={`site-header fixed inset-x-0 top-0 z-50 ${light ? 'text-white' : 'text-tinta'} ${menuOpen ? 'max-md:min-h-dvh max-md:bg-garrafa' : ''}`}
+    >
+      <div className="shell flex flex-wrap items-center justify-between py-4 md:py-5">
+        <Link href="/" aria-label="Masterfork, página inicial">
+          <Image
+            src={light ? '/masterfork-logotipo-branco.png' : '/masterfork-logotipo-escuro.png'}
+            width={1204}
+            height={284}
+            sizes="220px"
+            alt=""
+            className="h-10 w-auto md:h-12"
+            priority
+          />
+        </Link>
+        <button
+          type="button"
+          className="-mr-2.5 grid h-12 w-12 place-items-center md:hidden"
+          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={menuOpen}
+          aria-controls="site-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 28 28" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <path d={menuOpen ? 'M6 6l16 16M22 6L6 22' : 'M3 7h22M3 14h22M3 21h22'} />
+          </svg>
+        </button>
         <nav
           id="site-nav"
-          className={`flex flex-col gap-3 rounded-3xl border border-bark-900 bg-bark-950 p-6 shadow-brand md:static md:flex md:flex-row md:items-center md:gap-3 md:rounded-none md:border-none md:bg-transparent md:p-0 md:shadow-none ${
-            menuOpen ? 'absolute left-4 right-4 top-full mt-4' : 'hidden md:flex'
-          }`}
+          aria-label="Principal"
+          className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col pt-10 text-5xl font-bold md:flex md:w-auto md:flex-row md:items-center md:gap-8 md:p-0 md:text-[1.0625rem] md:font-semibold`}
         >
-          <NavLink href="/" onClick={() => setMenuOpen(false)}>Início</NavLink>
-          <NavLink href="/services" onClick={() => setMenuOpen(false)}>Nossos Serviços</NavLink>
-          <NavLink href="/shop" onClick={() => setMenuOpen(false)}>Loja</NavLink>
-          <NavLink href="/contacts" onClick={() => setMenuOpen(false)}>Contactos</NavLink>
-          {!loading && user ? (
-            <NavLink href="/profile" cta onClick={() => setMenuOpen(false)}>Perfil</NavLink>
-          ) : (
-            <NavLink href="/login" cta onClick={() => setMenuOpen(false)}>Login</NavLink>
-          )}
+          {[...links, account].map(({ href, label }) => {
+            const isActive = pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setMenuOpen(false)}
+                className={`py-2 decoration-laranja decoration-[3px] underline-offset-8 hover:underline ${isActive ? 'underline' : ''}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </header>

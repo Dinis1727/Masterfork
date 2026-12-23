@@ -1,26 +1,29 @@
 "use client";
 import React from 'react';
 import Image from 'next/image';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TrainingAPI } from '../../lib/api';
-
-const pillBase =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-full px-5 py-2 font-semibold tracking-wide transition duration-200';
+import PageHero from '../../components/PageHero';
+import Select from '../../components/Select';
+import { courses } from '../../lib/services';
 
 const schema = z.object({
   nome: z.string().min(2, 'Nome obrigatório'),
   email: z.string().email('Indique um email válido'),
   formacao: z.enum(['cozinha', 'pastelaria', 'mesa'], {
-    required_error: 'Selecione uma área',
+    errorMap: () => ({ message: 'Escolha a área que lhe interessa' }),
   }),
 });
+
+const areas = courses.map(({ id, title }) => ({ value: id, label: title }));
 
 export default function TrainingPage() {
   const [success, setSuccess] = React.useState(false);
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -41,128 +44,100 @@ export default function TrainingPage() {
     }
   };
   return (
-    <div className="space-y-12">
-      <header
-        data-reveal
-        className="translate-y-6 space-y-4 text-center opacity-0"
-        style={{ transitionDelay: '0.05s' }}
-      >
-        <span className="inline-flex items-center rounded-full border border-amberglass/40 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-amberglass">
-          Formação MasterFork
-        </span>
-        <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">Programas para equipas extraordinárias</h1>
-        <p className="mx-auto max-w-3xl text-sm leading-relaxed text-bark-100/80 sm:text-base">
-          Cozinha, pastelaria, bar e serviço de mesa com metodologias exclusivas, conteúdos certificados e mentoria contínua.
-          Construímos equipas prontas para responder aos desafios da hotelaria moderna.
-        </p>
-      </header>
+    <>
+      <PageHero
+        title="Academia"
+        lead="Formação em cozinha, pastelaria, sala e bar, com prática presencial em Ovar, conteúdos online e certificado. Também vamos às suas instalações."
+        image="/fotos/bombons.jpg"
+        alt="Bombons de chocolate pintados à mão, acabados de fazer"
+      />
+      <div className="page">
 
-      <section className="grid gap-6 md:grid-cols-3">
-        {[
-          {
-            src: '/training/cozinha.png',
-            title: 'Cozinha Profissional',
-            desc: 'Domine técnicas modernas de confeção, mise en place inteligente e gestão de brigadas em vários turnos.',
-          },
-          {
-            src: '/training/pastelaria-padaria.png',
-            title: 'Pastelaria & Padaria',
-            desc: 'Fermentações controladas, sobremesas de autor e padaria artesanal com controlo absoluto de qualidade.',
-          },
-          {
-            src: '/training/servico-sala.png',
-            title: 'Serviço de Mesa & Bar',
-            desc: 'Experiência do cliente, vinhos e mixologia com performance e storytelling memoráveis.',
-          },
-        ].map((card, index) => (
-          <div
-            key={card.title}
-            data-reveal
-            className="flex h-full translate-y-6 flex-col overflow-hidden rounded-3xl border border-bark-800/60 bg-bark-900/60 opacity-0 shadow-brand backdrop-blur-md"
-            style={{ transitionDelay: `${0.1 + index * 0.05}s` }}
-          >
-            <Image
-              src={card.src}
-              alt={card.title}
-              width={1200}
-              height={800}
-              className="h-52 w-full object-cover"
-              sizes="(max-width: 768px) 100vw, (max-width: 1100px) 50vw, 33vw"
-            />
-            <div className="flex flex-1 flex-col gap-3 p-6">
-              <h2 className="text-xl font-semibold text-white">{card.title}</h2>
-              <p className="text-sm text-bark-100/80">{card.desc}</p>
+      <section className="grid gap-x-6 gap-y-10 md:grid-cols-3" aria-label="Áreas de formação">
+        {courses.map((course) => (
+          <article key={course.id}>
+            <div className="relative h-80 bg-cinza lg:h-[480px]">
+              <Image src={course.image} alt="" fill sizes="(max-width: 768px) 100vw, 410px" className="object-cover" />
             </div>
-          </div>
+            <h2 className="mt-5 text-4xl">{course.title}</h2>
+            <p className="mt-2 text-tinta-suave">{course.desc}</p>
+          </article>
         ))}
       </section>
 
-      <section
-        data-reveal
-        className="translate-y-6 rounded-3xl border border-bark-800/80 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md"
-        style={{ transitionDelay: '0.25s' }}
-      >
-        <h2 className="text-2xl font-semibold text-white">Inscreva-se</h2>
-        <p className="mt-2 text-sm text-bark-100/80">Preencha o formulário para garantir a sua vaga na próxima turma.</p>
-
+      <section className="panel mt-16 grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-14 lg:p-12">
+        <div>
+          <h2 className="section-title">Inscreva-se</h2>
+          <p className="mt-3 text-tinta-suave">Diga-nos a área que lhe interessa. Contactamos por email com as datas da próxima turma.</p>
+        </div>
+        <div>
         {success && (
-          <div className="mt-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200">
-            Inscrição enviada com sucesso! Entraremos em contacto brevemente.
+          <div className="notice-ok mb-6">
+            Inscrição enviada. Contactamos em breve por email.
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 grid gap-6 md:grid-cols-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <label htmlFor="nome" className="text-sm font-semibold text-bark-100">Nome Completo</label>
+            <label htmlFor="nome" className="field-label">Nome completo</label>
             <input
               type="text"
               id="nome"
               {...register('nome')}
               aria-invalid={!!errors.nome}
-              className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+              className="field"
             />
-            {errors.nome && <span className="text-sm text-red-300">{errors.nome.message}</span>}
+            {errors.nome && <span className="field-error">{errors.nome.message}</span>}
           </div>
 
           <div className="flex flex-col gap-2">
-            <label htmlFor="email" className="text-sm font-semibold text-bark-100">Email</label>
+            <label htmlFor="email" className="field-label">Email</label>
             <input
               type="email"
               id="email"
               {...register('email')}
               aria-invalid={!!errors.email}
-              className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+              className="field"
             />
-            {errors.email && <span className="text-sm text-red-300">{errors.email.message}</span>}
+            {errors.email && <span className="field-error">{errors.email.message}</span>}
           </div>
 
-          <div className="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
-            <label htmlFor="formacao" className="text-sm font-semibold text-bark-100">Área de Interesse</label>
-            <select
-              id="formacao"
-              {...register('formacao')}
-              aria-invalid={!!errors.formacao}
-              className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
-            >
-              <option value="">Selecione uma opção</option>
-              <option value="cozinha">Cozinha Profissional</option>
-              <option value="pastelaria">Pastelaria e Padaria</option>
-              <option value="mesa">Serviço de Mesa e Bar</option>
-            </select>
-            {errors.formacao && <span className="text-sm text-red-300">{errors.formacao.message}</span>}
+          <div className="flex flex-col gap-2">
+            <label id="formacao-label" htmlFor="formacao" className="field-label">Área de interesse</label>
+            <Controller
+              name="formacao"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  ref={field.ref}
+                  id="formacao"
+                  labelId="formacao-label"
+                  options={areas}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  placeholder="Escolha uma área"
+                  invalid={!!errors.formacao}
+                  describedBy={errors.formacao ? 'formacao-erro' : undefined}
+                />
+              )}
+            />
+            {errors.formacao && <span id="formacao-erro" className="field-error">{errors.formacao.message}</span>}
           </div>
 
           <div className="md:col-span-2">
             <button
               type="submit"
-              className={`${pillBase} bg-amber-gradient text-bark-900 shadow-soft hover:shadow-brand disabled:cursor-not-allowed disabled:opacity-60`}
+              className="btn btn-primary"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'A enviar...' : 'Enviar Inscrição'}
+              {isSubmitting ? 'A enviar...' : 'Enviar inscrição'}
             </button>
           </div>
         </form>
+        </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

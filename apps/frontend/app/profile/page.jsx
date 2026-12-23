@@ -7,9 +7,6 @@ import { useRouter } from 'next/navigation';
 import { OrdersAPI, AuthAPI } from '../../lib/api';
 import { useAuth } from '../../components/AuthProvider';
 
-const pillBase =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-full px-5 py-2 font-semibold tracking-wide transition duration-200';
-
 const normalisePhone = (value) => (typeof value === 'string' ? value.replace(/[^\d+]/g, '') : '');
 const isValidPhone = (value) => {
   const digits = normalisePhone(value).replace(/\D/g, '');
@@ -314,7 +311,7 @@ export default function ProfilePage() {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center rounded-3xl border border-bark-800/70 bg-bark-900/70 p-10 text-sm text-bark-100/70">
+      <div className="flex min-h-[40vh] items-center justify-center rounded border border-cinza-linha bg-white p-10 text-base text-tinta-suave">
         A carregar perfil...
       </div>
     );
@@ -326,10 +323,10 @@ export default function ProfilePage() {
       <button
         type="button"
         key={tab}
-        className={`${pillBase} px-6 py-2 text-sm font-semibold ${
+        className={`min-h-12 rounded px-5 font-semibold transition-colors ${
           isActive
-            ? 'bg-amber-gradient text-bark-900 shadow-soft'
-            : 'bg-transparent text-bark-100/80 hover:text-amberglass'
+            ? 'bg-tinta text-white'
+            : 'bg-cinza hover:bg-cinza-linha'
         }`}
         role="tab"
         aria-selected={isActive}
@@ -341,26 +338,21 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="page space-y-8">
       <header
-        data-reveal
-        className="flex translate-y-6 flex-col gap-6 rounded-3xl border border-bark-800/70 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md md:flex-row md:items-start md:justify-between"
-        style={{ transitionDelay: '0.05s' }}
+        className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between"
       >
         <div className="space-y-3">
-          <span className="inline-flex items-center rounded-full border border-amberglass/40 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-amberglass">
-            Perfil
-          </span>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Olá, {user.name || user.email}</h1>
-            <p className="mt-2 max-w-2xl text-sm text-bark-100/80">
-              Consulte as suas encomendas recentes, acompanhe o histórico MasterBeer e atualize os seus dados sempre que necessário.
+            <h1 className="text-4xl font-semibold sm:text-5xl">Olá, {user.name || user.email}</h1>
+            <p className="mt-2 max-w-2xl text-base text-tinta-suave">
+              Aqui estão as suas encomendas e os dados da sua conta.
             </p>
           </div>
         </div>
         <button
           type="button"
-          className={`${pillBase} bg-bark-950/70 text-bark-100 hover:bg-bark-900`}
+          className="btn btn-secondary"
           onClick={handleLogout}
         >
           Terminar sessão
@@ -368,10 +360,8 @@ export default function ProfilePage() {
       </header>
 
       <div
-        data-reveal
-        className="inline-flex translate-y-6 items-center gap-2 rounded-full border border-bark-800/70 bg-bark-900/70 p-1 opacity-0 shadow-soft backdrop-blur-md"
+        className="flex flex-wrap gap-2"
         role="tablist"
-        style={{ transitionDelay: '0.1s' }}
       >
         {tabButton('orders', 'Encomendas')}
         {tabButton('account', 'Dados da conta')}
@@ -379,15 +369,13 @@ export default function ProfilePage() {
 
       {activeTab === 'account' ? (
         <section
-          data-reveal
-          className="translate-y-6 space-y-6 rounded-3xl border border-bark-800/70 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md"
+          className="panel space-y-6"
           role="tabpanel"
-          style={{ transitionDelay: '0.15s' }}
         >
-          <h2 className="text-2xl font-semibold text-white">Dados da conta</h2>
+          <h2 className="text-3xl">Dados da conta</h2>
           <form className="grid gap-6" onSubmit={handleAccountSubmit}>
             <div className="flex flex-col gap-2">
-              <label htmlFor="account-name" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="account-name" className="field-label">
                 Nome
               </label>
               <input
@@ -397,12 +385,12 @@ export default function ProfilePage() {
                 value={accountForm.name}
                 onChange={handleAccountChange}
                 placeholder="O seu nome"
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="account-email" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="account-email" className="field-label">
                 Email
               </label>
               <input
@@ -412,12 +400,12 @@ export default function ProfilePage() {
                 value={accountForm.email}
                 onChange={handleAccountChange}
                 placeholder="nome@masterfork.pt"
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="account-phone" className="text-sm font-semibold text-bark-100">
+              <label htmlFor="account-phone" className="field-label">
                 Telemóvel
               </label>
               <input
@@ -427,17 +415,17 @@ export default function ProfilePage() {
                 value={accountForm.phone}
                 onChange={handleAccountChange}
                 placeholder="912 345 678"
-                className="rounded-2xl border border-bark-700/70 bg-bark-950/60 px-4 py-3 text-sm text-bark-100 outline-none transition focus:border-amberglass focus:ring-2 focus:ring-amberglass/40"
+                className="field"
               />
             </div>
 
             {accountMessage && (
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200 md:col-span-2" role="status">
+              <div className="notice-ok md:col-span-2" role="status">
                 {accountMessage}
               </div>
             )}
             {accountError && (
-              <div className="rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-200 md:col-span-2" role="alert">
+              <div className="notice-error md:col-span-2" role="alert">
                 {accountError}
               </div>
             )}
@@ -445,12 +433,12 @@ export default function ProfilePage() {
             <div className="flex flex-wrap items-center gap-4 md:col-span-2">
               <button
                 type="submit"
-                className={`${pillBase} bg-amber-gradient text-bark-900 shadow-soft hover:shadow-brand disabled:cursor-not-allowed disabled:opacity-60`}
+                className="btn btn-primary"
                 disabled={savingAccount}
               >
                 {savingAccount ? 'A guardar...' : 'Guardar alterações'}
               </button>
-              <Link href="/contacts" className="text-sm font-semibold text-amberglass hover:underline">
+              <Link href="/contacts" className="text-link">
                 Necessita de ajuda?
               </Link>
             </div>
@@ -458,23 +446,21 @@ export default function ProfilePage() {
         </section>
       ) : (
         <section
-          data-reveal
-          className="translate-y-6 space-y-6 rounded-3xl border border-bark-800/70 bg-bark-900/70 p-8 opacity-0 shadow-brand backdrop-blur-md"
+          className="panel space-y-6"
           role="tabpanel"
-          style={{ transitionDelay: '0.18s' }}
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-2xl font-semibold text-white">Histórico de encomendas</h2>
-            <Link href="/shop" className={`${pillBase} bg-bark-950/70 text-bark-100 hover:bg-bark-900`}>
+            <h2 className="text-3xl">Histórico de encomendas</h2>
+            <Link href="/shop" className="btn btn-secondary">
               Nova encomenda
             </Link>
           </div>
           {loadingOrders ? (
-            <p className="text-sm text-bark-400">A carregar encomendas...</p>
+            <p className="text-base text-tinta-suave">A carregar encomendas...</p>
           ) : ordersError ? (
-            <p className="rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-200">{ordersError}</p>
+            <p className="notice-error">{ordersError}</p>
           ) : sortedOrders.length === 0 ? (
-            <p className="text-sm text-bark-400">Ainda não existem encomendas associadas à sua conta.</p>
+            <p className="text-base text-tinta-suave">Ainda não existem encomendas associadas à sua conta.</p>
           ) : (
             <ul className="space-y-5">
               {sortedOrders.map((order, index) => {
@@ -484,20 +470,20 @@ export default function ProfilePage() {
                 return (
                   <li
                     key={order.id || order.orderId || order.createdAt || `order-${index}`}
-                    className="rounded-3xl border border-bark-800/70 bg-bark-950/60 p-6 shadow-soft transition hover:border-amberglass/40 hover:shadow-brand"
+                    className="rounded border border-cinza-linha bg-white p-6"
                   >
-                    <header className="flex flex-col gap-3 border-b border-bark-800/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <header className="flex flex-col gap-3 border-b border-cinza-linha pb-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-white">
+                        <p className="text-base font-semibold">
                           {date}
-                          {time ? <span className="ml-2 text-xs text-bark-400">{time}</span> : null}
+                          {time ? <span className="ml-2 text-base text-tinta-suave">{time}</span> : null}
                         </p>
-                        <p className="text-xs uppercase tracking-widest text-bark-500">
+                        <p className="text-base text-tinta-suave">
                           {itemCount > 0 ? `${itemCount} ${itemCount === 1 ? 'produto' : 'produtos'}` : 'Detalhes disponíveis abaixo'}
                         </p>
                       </div>
                       {details.total !== null ? (
-                        <span className="rounded-full border border-amberglass/40 px-4 py-1 text-sm font-semibold text-amberglass">
+                        <span className="rounded border border-cinza-linha px-4 py-1 text-base font-semibold">
                           €{details.total.toFixed(2)}
                         </span>
                       ) : null}
@@ -508,8 +494,8 @@ export default function ProfilePage() {
                         {details.items.map((item) => {
                           const hasImage = typeof item.image === 'string' && item.image.startsWith('/');
                           return (
-                            <div key={item.id} className="flex items-center gap-4 rounded-2xl border border-bark-800/70 bg-bark-900/60 p-4">
-                              <div className="h-16 w-16 overflow-hidden rounded-xl border border-bark-800/70 bg-bark-950/70">
+                            <div key={item.id} className="flex items-center gap-4">
+                              <div className="h-16 w-16 overflow-hidden rounded border border-cinza-linha bg-white">
                                 {hasImage ? (
                                   <Image
                                     src={item.image}
@@ -519,17 +505,17 @@ export default function ProfilePage() {
                                     className="h-full w-full object-cover"
                                   />
                                 ) : (
-                                  <div className="flex h-full w-full items-center justify-center text-xl">🍽️</div>
+                                  <div className="flex h-full w-full items-center justify-center bg-cinza" aria-hidden="true" />
                                 )}
                               </div>
-                              <div className="flex flex-1 flex-col gap-1 text-sm text-bark-100/80">
-                                <span className="font-semibold text-white">{item.name}</span>
-                                <span className="text-xs text-bark-400">
+                              <div className="flex flex-1 flex-col gap-1 text-base text-tinta-suave">
+                                <span className="font-semibold">{item.name}</span>
+                                <span className="text-base text-tinta-suave">
                                   {item.qty} x {Number.isFinite(item.price) ? `€${item.price.toFixed(2)}` : '—'}
                                 </span>
                               </div>
                               {Number.isFinite(item.lineTotal) ? (
-                                <span className="text-sm font-semibold text-amberglass">
+                                <span className="text-base font-semibold">
                                   €{item.lineTotal.toFixed(2)}
                                 </span>
                               ) : null}
@@ -537,14 +523,14 @@ export default function ProfilePage() {
                           );
                         })}
                         {Number.isFinite(details.total) ? (
-                          <div className="flex justify-end text-sm font-semibold text-amberglass">
+                          <div className="flex justify-end text-base font-semibold">
                             Total: €{details.total.toFixed(2)}
                           </div>
                         ) : null}
                       </div>
                     ) : null}
                     {details.summaryNote ? (
-                      <pre className="mt-4 whitespace-pre-wrap rounded-2xl border border-bark-800/70 bg-bark-900/60 px-4 py-3 text-xs text-bark-300">
+                      <pre className="mt-4 whitespace-pre-wrap rounded border border-cinza-linha bg-white px-4 py-3 text-base text-tinta-suave">
                         {details.summaryNote}
                       </pre>
                     ) : null}
