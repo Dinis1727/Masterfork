@@ -1,237 +1,182 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { promisify } = require('node:util');
 const jwtUtils = require('../utils/jwt');
+const { HttpError } = require('../utils/http');
+
+const pbkdf2 = promisify(crypto.pbkdf2);
 
 const DATA_DIR = process.env.MASTERFORK_DATA_DIR || path.join(__dirname, '../../data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
-const ensureDataDir = () => {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-};
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAX_NAME = 120;
+const MAX_EMAIL = 254;
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 200;
+const PASSWORD_ROUNDS = 210_000;
+const OLD_PASSWORD_ROUNDS = 100_000; // contas criadas antes de o número de voltas ficar guardado
 
+/**
+ * Um ficheiro ilegível para o arranque de propósito: continuar com a lista vazia
+ * faria o registo seguinte apagar todas as contas.
+ */
 const loadUsers = () => {
+  if (!fs.existsSync(USERS_FILE)) return [];
+  let parsed;
   try {
-    ensureDataDir();
-    if (!fs.existsSync(USERS_FILE)) {
-      fs.writeFileSync(USERS_FILE, '[]', 'utf8');
-      return [];
-    }
-    const raw = fs.readFileSync(USERS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.map((user) => ({
-        ...user,
-        id: Number(user.id),
-      }));
-    }
+    parsed = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
   } catch (error) {
-    console.error('Falha ao carregar utilizadores:', error);
+    throw new Error(`Não foi possível ler ${USERS_FILE}. Recupere-o antes de arrancar.`, { cause: error });
   }
-  return [];
+  if (!Array.isArray(parsed)) throw new Error(`${USERS_FILE} não tem uma lista de contas.`);
+  return parsed.map((user) => ({ ...user, id: Number(user.id) }));
 };
 
+/** Escreve ao lado e só depois troca, para nunca ficar um ficheiro a meio. */
 const saveUsers = (data) => {
-  try {
-    ensureDataDir();
-    fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2), 'utf8');
-  } catch (error) {
-    console.error('Falha ao guardar utilizadores:', error);
-  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const draft = `${USERS_FILE}.tmp`;
+  fs.writeFileSync(draft, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(draft, USERS_FILE);
 };
 
 let users = loadUsers();
 
-// Identificador que nunca se repete, ao contrário do id numérico: é ele que liga as encomendas ao cliente
-if (users.some((user) => !user.uid)) {
-  users = users.map((user) => (user.uid ? user : { ...user, uid: crypto.randomUUID() }));
-  saveUsers(users);
-}
-
-const nextUserId = () => {
-  if (!users.length) return 1;
-  return Math.max(...users.map((user) => Number(user.id) || 0)) + 1;
+const commit = (next) => {
+  saveUsers(next);
+  users = next;
 };
 
-const normaliseEmail = (email) => String(email || '').trim().toLowerCase();
-const normaliseName = (name) => String(name || '').trim();
-const normalisePhone = (phone) => {
-  if (phone === undefined || phone === null) return '';
-  const raw = String(phone).trim();
-  if (!raw) return '';
-  const digits = raw.replace(/[^\d]/g, '');
-  if (!digits) return '';
+// Identificador que nunca se repete, ao contrário do id numérico: é ele que liga as encomendas ao cliente
+if (users.some((user) => !user.uid)) {
+  commit(users.map((user) => (user.uid ? user : { ...user, uid: crypto.randomUUID() })));
+}
+
+const nextUserId = () => Math.max(0, ...users.map((user) => Number(user.id) || 0)) + 1;
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+const readName = (value) => {
+  const name = text(value);
+  if (!name) throw new HttpError(400, 'O nome é obrigatório.');
+  if (name.length > MAX_NAME) throw new HttpError(400, `O nome pode ter até ${MAX_NAME} caracteres.`);
+  return name;
+};
+
+const readEmail = (value) => {
+  const email = text(value).toLowerCase();
+  if (!email) throw new HttpError(400, 'O email é obrigatório.');
+  if (email.length > MAX_EMAIL || !EMAIL.test(email)) throw new HttpError(400, 'O email é inválido.');
+  return email;
+};
+
+const readPhone = (value) => {
+  const raw = text(value);
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) throw new HttpError(400, 'O telemóvel é obrigatório.');
+  if (digits.length < 9 || digits.length > 15) throw new HttpError(400, 'O número de telemóvel é inválido.');
   return raw.startsWith('+') ? `+${digits}` : digits;
 };
 
-const hashPassword = (password) => {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.pbkdf2Sync(String(password), salt, 100_000, 64, 'sha512');
-  return `${salt}:${derived.toString('hex')}`;
+const requireFreeEmail = (email, uid) => {
+  if (users.some((user) => user.email === email && user.uid !== uid)) {
+    throw new HttpError(409, 'Email já registado.');
+  }
 };
 
-const verifyPassword = (password, stored) => {
-  const [salt, hash] = String(stored).split(':');
-  if (!salt || !hash) return false;
-  const derived = crypto.pbkdf2Sync(String(password), salt, 100_000, 64, 'sha512');
-  const derivedBuffer = derived;
-  const hashBuffer = Buffer.from(hash, 'hex');
-  if (derivedBuffer.length !== hashBuffer.length) return false;
-  return crypto.timingSafeEqual(derivedBuffer, hashBuffer);
+const derive = (password, salt, rounds) => pbkdf2(password, salt, rounds, 64, 'sha512');
+
+const hashPassword = async (password) => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = await derive(password, salt, PASSWORD_ROUNDS);
+  return `${salt}:${hash.toString('hex')}:${PASSWORD_ROUNDS}`;
 };
+
+const verifyPassword = async (password, stored) => {
+  const [salt, hash, rounds] = String(stored).split(':');
+  if (!salt || !hash) return false;
+  const expected = Buffer.from(hash, 'hex');
+  const derived = await derive(password, salt, Number(rounds) || OLD_PASSWORD_ROUNDS);
+  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+};
+
+// Comparada quando o email não existe, para a resposta demorar o mesmo e não denunciar quem tem conta
+const NO_ACCOUNT = `${'0'.repeat(32)}:${'0'.repeat(128)}:${PASSWORD_ROUNDS}`;
+
+const checkPassword = async (user, value) => {
+  const password = text(value).slice(0, MAX_PASSWORD);
+  const valid = await verifyPassword(password, user ? user.password : NO_ACCOUNT);
+  return Boolean(user && valid);
+};
+
+const toPublicUser = (user) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone || '',
+});
+
+const session = (user) => ({ user: toPublicUser(user), token: jwtUtils.generateAccessToken(user) });
+
+exports.toPublicUser = toPublicUser;
+exports.findByUid = (uid) => users.find((user) => user.uid === uid) || null;
 
 exports.register = async ({ name, email, password, phone }) => {
-  const cleanedName = normaliseName(name);
-  const cleanedEmail = normaliseEmail(email);
-  const cleanedPassword = String(password || '').trim();
-  const cleanedPhone = normalisePhone(phone);
-
-  if (!cleanedName || !cleanedEmail || !cleanedPassword || !cleanedPhone) {
-    // eslint-disable-next-line no-console
-    console.warn('[authService] Registo inválido', {
-      cleanedName,
-      cleanedEmail,
-      hasPassword: !!cleanedPassword,
-      hasPhone: !!cleanedPhone,
-    });
-    throw new Error('Nome, email, telemóvel e palavra-passe são obrigatórios.');
+  const account = { name: readName(name), email: readEmail(email), phone: readPhone(phone) };
+  const cleanedPassword = text(password);
+  if (cleanedPassword.length < MIN_PASSWORD) {
+    throw new HttpError(400, `A palavra-passe deve ter pelo menos ${MIN_PASSWORD} caracteres.`);
   }
-
-  if (cleanedPassword.length < 6) {
-    throw new Error('A palavra-passe deve ter pelo menos 6 caracteres.');
+  if (cleanedPassword.length > MAX_PASSWORD) {
+    throw new HttpError(400, `A palavra-passe pode ter até ${MAX_PASSWORD} caracteres.`);
   }
+  requireFreeEmail(account.email);
 
-  const existingUser = users.find((user) => user.email === cleanedEmail);
-  if (existingUser) {
-    // eslint-disable-next-line no-console
-    console.warn('[authService] Email já registado tentativa:', cleanedEmail);
-    throw new Error('Email já registado.');
-  }
+  const hashed = await hashPassword(cleanedPassword);
+  // Outro registo com o mesmo email pode ter terminado enquanto a palavra-passe era calculada
+  requireFreeEmail(account.email);
 
-  const hashedPassword = hashPassword(cleanedPassword);
-  const newUser = {
-    id: nextUserId(),
-    uid: crypto.randomUUID(),
-    name: cleanedName,
-    email: cleanedEmail,
-    phone: cleanedPhone,
-    password: hashedPassword,
-  };
-
-  users.push(newUser);
-  saveUsers(users);
-
-  const publicUser = {
-    id: newUser.id,
-    name: newUser.name,
-    email: newUser.email,
-    phone: newUser.phone,
-  };
-  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: newUser.uid });
-
-  return {
-    user: publicUser,
-    token,
-  };
+  const user = { id: nextUserId(), uid: crypto.randomUUID(), ...account, password: hashed };
+  commit([...users, user]);
+  return session(user);
 };
 
 exports.login = async ({ email, password }) => {
-  const cleanedEmail = normaliseEmail(email);
-  const cleanedPassword = String(password || '').trim();
-
-  if (!cleanedEmail || !cleanedPassword) {
-    throw new Error('Email e palavra-passe são obrigatórios.');
+  const cleanedEmail = text(email).toLowerCase();
+  if (!cleanedEmail || !text(password)) {
+    throw new HttpError(400, 'Email e palavra-passe são obrigatórios.');
   }
 
-  const user = users.find((u) => u.email === cleanedEmail);
-  if (!user) throw new Error('Utilizador não encontrado.');
-
-  const passwordValid = verifyPassword(cleanedPassword, user.password);
-  if (!passwordValid) throw new Error('Credenciais inválidas.');
-
-  const publicUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || '' };
-  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: user.uid });
-
-  return { token, user: publicUser };
+  const user = users.find((entry) => entry.email === cleanedEmail);
+  if (!(await checkPassword(user, password))) {
+    throw new HttpError(401, 'Email ou palavra-passe incorretos.');
+  }
+  return session(user);
 };
 
-exports.update = async (id, { name, email, phone }) => {
-  const userId = Number(id);
-  if (!Number.isFinite(userId)) {
-    throw new Error('Identificador de utilizador inválido.');
-  }
-
-  const target = users.find((u) => u.id === userId);
-  if (!target) {
-    throw new Error('Utilizador não encontrado.');
-  }
-
-  const nextName = name !== undefined ? normaliseName(name) : target.name;
-  const nextEmail = email !== undefined ? normaliseEmail(email) : target.email;
-  const nextPhone =
-    phone !== undefined ? normalisePhone(phone) : normalisePhone(target.phone);
-
-  if (!nextName) {
-    throw new Error('O nome é obrigatório.');
-  }
-  if (!nextEmail) {
-    throw new Error('O email é obrigatório.');
-  }
-  if (!nextPhone) {
-    throw new Error('O telemóvel é obrigatório.');
-  }
-
-  const emailExists =
-    nextEmail !== target.email && users.some((u) => u.email === nextEmail);
-  if (emailExists) {
-    throw new Error('Email já registado.');
-  }
-
-  target.name = nextName;
-  target.email = nextEmail;
-  target.phone = nextPhone;
-
-  saveUsers(users);
-
-  const publicUser = {
-    id: target.id,
-    name: target.name,
-    email: target.email,
-    phone: target.phone || '',
+exports.update = async (uid, { name, email, phone, currentPassword }) => {
+  const found = () => {
+    const user = exports.findByUid(uid);
+    if (!user) throw new HttpError(404, 'Utilizador não encontrado.');
+    return user;
   };
-  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: target.uid });
 
-  return { user: publicUser, token };
-};
-
-exports.verify = async (token) => {
-  const decoded = jwtUtils.verifyToken(token);
-  if (!decoded) {
-    throw new Error('Token inválido ou expirado.');
-  }
-  const target = users.find((user) => user.id === decoded.id);
-  if (!target) {
-    throw new Error('Utilizador não encontrado.');
-  }
-  return {
-    id: target.id,
-    email: target.email,
-    name: target.name,
-    phone: target.phone || '',
+  const before = found();
+  const changes = {
+    name: name !== undefined ? readName(name) : before.name,
+    email: email !== undefined ? readEmail(email) : before.email,
+    phone: readPhone(phone !== undefined ? phone : before.phone),
   };
-};
 
-// Utilitário para facilitar testes
-exports.__resetForTests = () => {
-  users = [];
-  try {
-    if (fs.existsSync(USERS_FILE)) {
-      fs.unlinkSync(USERS_FILE);
-    }
-  } catch (error) {
-    console.error('Falha ao limpar ficheiro de utilizadores nos testes:', error);
+  // O email é a chave de entrada na conta: quem apanhar uma sessão aberta não o pode trocar
+  if (changes.email !== before.email && !(await checkPassword(before, currentPassword))) {
+    throw new HttpError(400, 'Para mudar o email, indique a palavra-passe atual.');
   }
-  saveUsers(users);
+  requireFreeEmail(changes.email, uid);
+
+  const updated = { ...found(), ...changes };
+  commit(users.map((user) => (user.uid === uid ? updated : user)));
+  return session(updated);
 };

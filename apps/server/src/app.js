@@ -6,8 +6,8 @@ const db = require('./db');
 
 const app = express();
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.disable('x-powered-by');
+app.use(express.json({ limit: '100kb' }));
 
 // CORS desativado neste serviço (ficará atrás do BFF)
 
@@ -35,6 +35,10 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
+  // Erros do próprio Express ao ler o pedido (JSON inválido, corpo demasiado grande)
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: 'Pedido inválido.' });
+  }
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });
 });

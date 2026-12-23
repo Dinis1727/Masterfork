@@ -16,6 +16,13 @@
   },
   "devDependencies": {
     "@masterfork/config": "workspace:*",
-    "prettier": "^3.6.2"
+    "prettier": "^3.10.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.35",
+      "effect": "^3.22.1",
+      "mysql2": "^3.25.0"
+    }
   }
 }

@@ -1,6 +1,12 @@
 const http = require('node:http');
 const https = require('node:https');
 const { URL } = require('node:url');
+const { HttpError } = require('../utils/http');
+
+const UPSTREAM_TIMEOUT = 10_000;
+const MAX_ITEMS = 50;
+const MAX_LENGTH = { name: 120, email: 254, business: 160, services: 160, message: 2000, cartSummary: 5000 };
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const getServerBaseUrl = () => process.env.SERVER_BASE_URL || 'http://localhost:3002';
 
@@ -51,11 +57,16 @@ const upstreamRequest = (method, pathname, payload, authHeader, adminKey) =>
             resolve(json);
             return;
           }
-          const err = new Error(json.error || `Upstream request failed (${resp.statusCode})`);
-          err.status = resp.statusCode;
-          err.details = json;
-          reject(err);
+          // Só as recusas do serviço de dados chegam ao browser: as falhas internas ficam no registo
+          reject(
+            resp.statusCode < 500
+              ? new HttpError(resp.statusCode, json.error || 'Pedido recusado.')
+              : new Error(`O serviço de dados respondeu ${resp.statusCode} em ${pathname}`),
+          );
         });
+      });
+      req.setTimeout(UPSTREAM_TIMEOUT, () => {
+        req.destroy(new Error(`O serviço de dados não respondeu em ${pathname}`));
       });
       req.on('error', reject);
       if (body) req.write(body);
@@ -101,24 +112,12 @@ const validateOrderPayload = (data = {}) => {
 
   if (missingName && missingEmail) {
     errors.push('Nome e email são obrigatórios.');
-    // eslint-disable-next-line no-console
-    console.warn('[ordersService] Payload inválido, faltam nome e email', data);
-  } else {
-    if (missingName) {
-      errors.push('Nome é obrigatório.');
-      // eslint-disable-next-line no-console
-      console.warn('[ordersService] Nome ausente', data);
-    } else {
-      payload.name = name;
-    }
-
-    if (missingEmail) {
-      errors.push('Email é obrigatório.');
-      // eslint-disable-next-line no-console
-      console.warn('[ordersService] Email ausente', data);
-    } else {
-      payload.email = email;
-    }
+  } else if (missingName) {
+    errors.push('Nome é obrigatório.');
+  } else if (missingEmail) {
+    errors.push('Email é obrigatório.');
+  } else if (!EMAIL.test(email)) {
+    errors.push('O email é inválido.');
   }
 
   if (!missingName) {
@@ -141,6 +140,15 @@ const validateOrderPayload = (data = {}) => {
 
   const cartSummary = sanitise(data.cartSummary);
   if (cartSummary) payload.cartSummary = cartSummary;
+
+  Object.entries(MAX_LENGTH).forEach(([field, max]) => {
+    if (payload[field]?.length > max) errors.push(`O campo "${field}" pode ter até ${max} caracteres.`);
+  });
+
+  if (Array.isArray(data.items) && data.items.length > MAX_ITEMS) {
+    errors.push(`A encomenda pode ter até ${MAX_ITEMS} produtos diferentes.`);
+    return { errors, payload };
+  }
 
   const items = normaliseItems(data.items);
   if (items.length > 0) payload.items = items;

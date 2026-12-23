@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthAPI } from '../../lib/api';
+import { safeRedirect } from '../../lib/redirect';
 import { useAuth } from '../../components/AuthProvider';
 
 const normalisePhone = (value) => (typeof value === 'string' ? value.replace(/[^\d+]/g, '') : '');
@@ -18,22 +19,21 @@ const isValidPhone = (value) => {
 const registerSchema = z
   .object({
     name: z
-      .string({ required_error: 'Indique o seu nome.' })
+      .string({ error: 'Indique o seu nome.' })
       .trim()
       .min(2, 'O nome deve ter pelo menos 2 caracteres.'),
     email: z
-      .string({ required_error: 'Indique o seu email.' })
+      .string({ error: 'Indique o seu email.' })
       .email('Introduza um email válido.'),
     phone: z
-      .string({ required_error: 'Indique o número de telemóvel.' })
+      .string({ error: 'Indique o número de telemóvel.' })
       .trim()
       .refine((value) => isValidPhone(value), 'Introduza um número de telemóvel válido.'),
     password: z
-      .string({ required_error: 'Escolha uma palavra-passe.' })
-      .min(6, 'A palavra-passe deve ter pelo menos 6 caracteres.'),
+      .string({ error: 'Escolha uma palavra-passe.' })
+      .min(8, 'A palavra-passe deve ter pelo menos 8 caracteres.'),
     confirmPassword: z
-      .string({ required_error: 'Confirme a palavra-passe.' })
-      .min(6, 'Confirmação inválida.'),
+      .string({ error: 'Confirme a palavra-passe.' }),
     remember: z.coerce.boolean().optional().default(true),
   })
   .refine((values) => values.password === values.confirmPassword, {
@@ -45,17 +45,7 @@ function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSession } = useAuth();
-  const redirectPath = useMemo(() => {
-    const nextParam = searchParams?.get('next');
-    if (!nextParam || typeof nextParam !== 'string') return '/';
-    if (!nextParam.startsWith('/')) return '/';
-    try {
-      const url = new URL(nextParam, 'https://masterfork.local');
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch {
-      return '/';
-    }
-  }, [searchParams]);
+  const redirectPath = safeRedirect(searchParams?.get('next'));
   const [errorMessage, setErrorMessage] = useState('');
   const [isRegistered, setIsRegistered] = useState(false);
 

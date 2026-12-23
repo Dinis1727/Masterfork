@@ -1,20 +1,21 @@
 "use client";
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthAPI } from '../../lib/api';
+import { safeRedirect } from '../../lib/redirect';
 import { useAuth } from '../../components/AuthProvider';
 
 const loginSchema = z.object({
   email: z
-    .string({ required_error: 'Indique o seu email.' })
+    .string({ error: 'Indique o seu email.' })
     .email('Email inválido.'),
   password: z
-    .string({ required_error: 'Indique a palavra-passe.' })
+    .string({ error: 'Indique a palavra-passe.' })
     .min(6, 'A palavra-passe deve ter pelo menos 6 caracteres.'),
   remember: z.coerce.boolean().optional().default(true),
 });
@@ -23,17 +24,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSession } = useAuth();
-  const redirectPath = useMemo(() => {
-    const nextParam = searchParams?.get('next');
-    if (!nextParam || typeof nextParam !== 'string') return '/';
-    if (!nextParam.startsWith('/')) return '/';
-    try {
-      const url = new URL(nextParam, 'https://masterfork.local');
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch {
-      return '/';
-    }
-  }, [searchParams]);
+  const redirectPath = safeRedirect(searchParams?.get('next'));
   const [errorMessage, setErrorMessage] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 

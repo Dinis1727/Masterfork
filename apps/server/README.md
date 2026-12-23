@@ -10,7 +10,9 @@ This directory contains the Express data service and Prisma tooling used by the 
    pnpm install
    ```
 
-2. Configure `apps/server/.env` with `DATABASE_URL`, `SHADOW_DATABASE_URL`, `PORT`, `JWT_SECRET` (the same value as in `apps/backend/.env`) and `ADMIN_API_KEY` (at least 32 characters, sent in the `X-Admin-Key` header to read `/admin/*` and `GET /training`; without it those routes stay closed)
+2. Configure `apps/server/.env` with `DATABASE_URL`, `SHADOW_DATABASE_URL`, `PORT`, `JWT_SECRET` (the same value as in `apps/backend/.env`) and `ADMIN_API_KEY` (at least 32 characters, sent in the `X-Admin-Key` header to read `/admin/*` and `GET /training`; without it those routes stay closed). The service only accepts connections from the same machine; set `HOST` to change that, and keep the port closed to the internet
+
+   If the backend runs behind a proxy, set `TRUST_PROXY` in `apps/backend/.env` to the number of proxies in front of it (usually `1`). Otherwise every customer shares the same request limit
 
 3. Generate Prisma Client
 

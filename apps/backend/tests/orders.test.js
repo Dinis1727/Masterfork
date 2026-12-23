@@ -9,7 +9,7 @@ const request = require('supertest');
 // Os testes apagam o ficheiro de contas: usam uma pasta temporária, nunca apps/backend/data
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'masterfork-testes-'));
 process.env.MASTERFORK_DATA_DIR = dataDir;
-process.env.JWT_SECRET = 'segredo-de-teste';
+process.env.JWT_SECRET = 'segredo-de-teste-com-mais-de-32-letras';
 test.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 
 // Helper: start a fake upstream server the BFF will proxy to
@@ -66,16 +66,13 @@ test.beforeEach(async () => {
     upstream = up.upstream;
     calls = up.calls;
     process.env.SERVER_BASE_URL = up.url; // set before requiring app
-    // Require after setting env so module picks it up
-    delete require.cache[require.resolve('../src/services/authService')];
-    delete require.cache[require.resolve('../src/app')];
+    // Cada teste arranca a aplicação de novo, com contas e limites de pedidos a zero
+    fs.rmSync(path.join(dataDir, 'users.json'), { force: true });
+    Object.keys(require.cache)
+      .filter((file) => file.startsWith(path.join(__dirname, '../src')))
+      .forEach((file) => delete require.cache[file]);
     const { createApp } = require('../src/app');
     server = createApp();
-
-    const authService = require('../src/services/authService');
-    if (authService && typeof authService.__resetForTests === 'function') {
-      authService.__resetForTests();
-    }
 
     testUserEmail = `test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
 
@@ -178,7 +175,7 @@ test('BFF proxy routes: identifies the customer with an id that is never reused'
   const updated = await request(server)
     .put('/auth/profile')
     .set(authHeader)
-    .send({ email: `novo-${testUserEmail}` })
+    .send({ email: `novo-${testUserEmail}`, currentPassword: 'secret123' })
     .expect(200);
   assert.equal(claims(`Bearer ${updated.body.token}`).uid, uid);
 });

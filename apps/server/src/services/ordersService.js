@@ -5,6 +5,9 @@ const { priceItems } = require('../catalog');
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const hasItems = (data) => Array.isArray(data.items) && data.items.length > 0;
 
+const MAX_ITEMS = 50;
+const MAX_LENGTH = { name: 120, email: 254, business: 160, services: 160, message: 2000, cartSummary: 5000 };
+
 // Validação do formulário do frontend
 const validateOrder = (data) => {
   const errors = [];
@@ -17,7 +20,13 @@ const validateOrder = (data) => {
     errors.push('O email é inválido.');
   }
 
-  if (hasItems(data)) {
+  Object.entries(MAX_LENGTH).forEach(([field, max]) => {
+    if (text(data[field]).length > max) errors.push(`O campo "${field}" pode ter até ${max} caracteres.`);
+  });
+
+  if (hasItems(data) && data.items.length > MAX_ITEMS) {
+    errors.push(`A encomenda pode ter até ${MAX_ITEMS} produtos diferentes.`);
+  } else if (hasItems(data)) {
     errors.push(...priceItems(data.items).errors);
   }
 
@@ -33,8 +42,8 @@ const createOrder = async (data, userId) => {
     business: text(data.business),
     email: text(data.email),
     services: text(data.services) || 'Loja Online',
-    message: data.message || null,
-    cartSummary: data.cartSummary || null,
+    message: text(data.message) || null,
+    cartSummary: text(data.cartSummary) || null,
   };
 
   if (hasItems(data)) {

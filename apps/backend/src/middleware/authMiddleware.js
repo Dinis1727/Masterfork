@@ -1,21 +1,21 @@
 const jwtUtils = require('../utils/jwt');
+const authService = require('../services/authService');
 
 // Middleware para proteger rotas privadas
 exports.authenticate = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+  const [scheme, token] = String(req.headers.authorization || '').split(' ');
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (scheme !== 'Bearer' || !token) {
     return res.status(401).json({ error: 'Token de autenticação não fornecido.' });
   }
 
-  const token = authHeader.split(' ')[1];
-  const decoded = jwtUtils.verifyToken(token);
-
-  if (!decoded) {
+  // A conta tem de existir ainda: o token sozinho não chega
+  const claims = jwtUtils.verifyToken(token);
+  const user = claims && authService.findByUid(claims.uid);
+  if (!user) {
     return res.status(403).json({ error: 'Token inválido ou expirado.' });
   }
 
-  // Armazena o utilizador decodificado para uso posterior
-  req.user = decoded;
-  next();
+  req.user = user;
+  return next();
 };

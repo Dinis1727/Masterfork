@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 
 const MIN_ADMIN_KEY_LENGTH = 32;
+const MIN_JWT_SECRET_LENGTH = 32;
 
 const safeEqual = (a, b) => {
   const digest = (value) => crypto.createHash('sha256').update(value).digest();
@@ -9,9 +10,9 @@ const safeEqual = (a, b) => {
 
 /** Lê o token assinado pelo backend (HS256, com a mesma JWT_SECRET). Devolve null se não for válido. */
 const readToken = (token) => {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.JWT_SECRET || '';
   const [header, payload, signature, ...rest] = String(token || '').split('.');
-  if (!secret || !header || !payload || !signature || rest.length > 0) return null;
+  if (secret.length < MIN_JWT_SECRET_LENGTH || !header || !payload || !signature || rest.length > 0) return null;
 
   const expected = crypto.createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
   if (!safeEqual(signature, expected)) return null;

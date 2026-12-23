@@ -177,7 +177,7 @@ export default function ProfilePage() {
   const [ordersError, setOrdersError] = useState('');
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [activeTab, setActiveTab] = useState('orders');
-  const [accountForm, setAccountForm] = useState({ name: '', email: '', phone: '' });
+  const [accountForm, setAccountForm] = useState({ name: '', email: '', phone: '', currentPassword: '' });
   const [savingAccount, setSavingAccount] = useState(false);
   const [accountMessage, setAccountMessage] = useState('');
   const [accountError, setAccountError] = useState('');
@@ -235,6 +235,7 @@ export default function ProfilePage() {
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
+        currentPassword: '',
       });
     }
   }, [user]);
@@ -243,6 +244,8 @@ export default function ProfilePage() {
     logout();
     router.push('/');
   };
+
+  const emailChanged = Boolean(user) && accountForm.email.trim().toLowerCase() !== user.email;
 
   const handleAccountChange = (event) => {
     const { name, value } = event.target;
@@ -286,6 +289,13 @@ export default function ProfilePage() {
         return;
       }
       payload.phone = normalisePhone(phoneRaw);
+      if (emailChanged) {
+        if (!accountForm.currentPassword) {
+          setAccountError('Para mudar o email, indique a palavra-passe atual.');
+          return;
+        }
+        payload.currentPassword = accountForm.currentPassword;
+      }
       const response = await AuthAPI.updateProfile(payload);
       const { user: updatedUser, token } = response.data || {};
       if (!updatedUser) {
@@ -403,6 +413,23 @@ export default function ProfilePage() {
                 className="field"
               />
             </div>
+
+            {emailChanged && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="account-password" className="field-label">
+                  Palavra-passe atual, para confirmar o novo email
+                </label>
+                <input
+                  id="account-password"
+                  name="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  value={accountForm.currentPassword}
+                  onChange={handleAccountChange}
+                  className="field"
+                />
+              </div>
+            )}
 
             <div className="flex flex-col gap-2">
               <label htmlFor="account-phone" className="field-label">

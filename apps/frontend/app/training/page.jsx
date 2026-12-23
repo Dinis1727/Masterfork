@@ -13,7 +13,7 @@ const schema = z.object({
   nome: z.string().min(2, 'Nome obrigatório'),
   email: z.string().email('Indique um email válido'),
   formacao: z.enum(['cozinha', 'pastelaria', 'mesa'], {
-    errorMap: () => ({ message: 'Escolha a área que lhe interessa' }),
+    error: 'Escolha a área que lhe interessa',
   }),
 });
 

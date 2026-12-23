@@ -1,5 +1,7 @@
 const ordersService = require('./ordersService');
 
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAX_FIELD = 254;
 const sanitise = (value) => (typeof value === 'string' ? value.trim() : '');
 
 const validate = (data = {}) => {
@@ -14,14 +16,15 @@ const validate = (data = {}) => {
   if (!email) errors.push('Email é obrigatório.');
   if (!formacao) errors.push('Área de formação é obrigatória.');
 
+  if (email && !EMAIL.test(email)) errors.push('O email é inválido.');
+  if ([nome, email, formacao].some((value) => value.length > MAX_FIELD)) {
+    errors.push(`Cada campo pode ter até ${MAX_FIELD} caracteres.`);
+  }
+
   if (!errors.length) {
     payload.nome = nome;
     payload.email = email;
     payload.formacao = formacao;
-    const telefone = sanitise(data.telefone || data.phone);
-    if (telefone) payload.telefone = telefone;
-    const mensagem = sanitise(data.mensagem || data.message);
-    if (mensagem) payload.mensagem = mensagem;
   }
 
   return { errors, payload };
