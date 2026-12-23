@@ -16,7 +16,7 @@ module.exports = {
   plugins: ['n', 'promise'],
   settings: {
     node: {
-      version: '>=20.0.0',
+      version: '^20.12.0 || >=21.7.0',
     },
   },
   rules: {

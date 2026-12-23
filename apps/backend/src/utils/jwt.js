@@ -1,6 +1,11 @@
 const crypto = require('node:crypto');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_super_secret_key';
+const { JWT_SECRET } = process.env;
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET não está definida. Defina-a em apps/backend/.env, igual à de apps/server/.env.');
+}
+
 const ACCESS_TOKEN_SECONDS = 60 * 60; // 1 hora
 const REFRESH_TOKEN_SECONDS = 60 * 60 * 24 * 7; // 7 dias
 
@@ -59,6 +64,7 @@ exports.generateAccessToken = (user) =>
   signToken(
     {
       id: user.id,
+      uid: user.uid,
       email: user.email,
       name: user.name,
       phone: user.phone || '',

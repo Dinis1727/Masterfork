@@ -21,6 +21,7 @@ model Training {
 
 model Order {
   id        Int      @id @default(autoincrement())
+  userId    String?
   name      String
   business  String
   email     String
@@ -31,6 +32,7 @@ model Order {
   total     Decimal? @db.Decimal(10, 2)
   createdAt DateTime @default(now())
 
+  @@index([userId])
   @@index([email])
   @@index([createdAt])
   @@map("orders")

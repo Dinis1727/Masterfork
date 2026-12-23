@@ -1,7 +1,10 @@
 const express = require('express');
 const prisma = require('../prisma');
+const { requireAdmin } = require('../auth');
 
 const router = express.Router();
+
+router.use(requireAdmin);
 
 router.get('/training', async (req, res, next) => {
   try {

@@ -4,11 +4,11 @@ const create = async (req, res, next) => {
   const errors = validateOrder(req.body);
 
   if (errors.length > 0) {
-    return res.status(400).json({ errors });
+    return res.status(400).json({ error: errors.join(' '), errors });
   }
 
   try {
-    const order = await createOrder(req.body);
+    const order = await createOrder(req.body, req.userId);
     return res.status(201).json({
       message: 'Pedido recebido com sucesso!',
       order,
@@ -21,7 +21,7 @@ const create = async (req, res, next) => {
 
 const list = async (req, res, next) => {
   try {
-    const orders = await listOrders();
+    const orders = await listOrders(req.userId);
     return res.json({ orders });
   } catch (error) {
     return next(error);

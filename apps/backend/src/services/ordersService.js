@@ -11,7 +11,7 @@ const toNumber = (value) => {
   return Number.isFinite(numeric) ? numeric : null;
 };
 
-const upstreamRequest = (method, pathname, payload, authHeader) =>
+const upstreamRequest = (method, pathname, payload, authHeader, adminKey) =>
   new Promise((resolve, reject) => {
     try {
       const target = new URL(pathname, getServerBaseUrl());
@@ -21,6 +21,7 @@ const upstreamRequest = (method, pathname, payload, authHeader) =>
         'Content-Type': 'application/json',
       };
       if (authHeader) headers.Authorization = authHeader;
+      if (adminKey) headers['X-Admin-Key'] = adminKey;
       if (body) headers['Content-Length'] = Buffer.byteLength(body);
 
       const options = {

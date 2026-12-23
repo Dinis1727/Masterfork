@@ -29,10 +29,10 @@ const createApp = () => {
     res.json({ status: 'ok' });
   });
 
-  // Admin proxies remain available for tooling
+  // Admin proxies remain available for tooling. The data service checks the X-Admin-Key header.
   app.get('/admin/orders', async (req, res, next) => {
     try {
-      const data = await ordersService.callUpstream('GET', '/admin/orders', null, req.headers.authorization);
+      const data = await ordersService.callUpstream('GET', '/admin/orders', null, null, req.headers['x-admin-key']);
       res.json(data);
     } catch (error) {
       if (error && error.status) {
@@ -45,7 +45,7 @@ const createApp = () => {
 
   app.get('/admin/training', async (req, res, next) => {
     try {
-      const data = await ordersService.callUpstream('GET', '/admin/training', null, req.headers.authorization);
+      const data = await ordersService.callUpstream('GET', '/admin/training', null, null, req.headers['x-admin-key']);
       res.json(data);
     } catch (error) {
       if (error && error.status) {

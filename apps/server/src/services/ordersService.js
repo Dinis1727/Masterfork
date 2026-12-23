@@ -1,52 +1,56 @@
 const { Prisma } = require('@prisma/client');
 const prisma = require('../prisma');
+const { priceItems } = require('../catalog');
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+const hasItems = (data) => Array.isArray(data.items) && data.items.length > 0;
 
 // Validação do formulário do frontend
 const validateOrder = (data) => {
   const errors = [];
 
-  if (!data.name || typeof data.name !== 'string') {
+  if (!text(data.name)) {
     errors.push('O nome do responsável é obrigatório.');
   }
 
-  if (!data.business || typeof data.business !== 'string') {
-    errors.push('O nome do estabelecimento é obrigatório.');
+  if (!text(data.email).includes('@')) {
+    errors.push('O email é inválido.');
   }
 
-  if (!data.email || !data.email.includes('@')) {
-    errors.push('O email profissional é inválido.');
-  }
-
-  if (!data.services) {
-    errors.push('O campo "Serviços de interesse" é obrigatório.');
+  if (hasItems(data)) {
+    errors.push(...priceItems(data.items).errors);
   }
 
   return errors;
 };
 
 // Criação no banco via Prisma
-const createOrder = async (data) => {
+const createOrder = async (data, userId) => {
   const payload = {
-    name: data.name.trim(),
-    business: data.business.trim(),
-    email: data.email.trim(),
-    services: String(data.services),
+    userId,
+    name: text(data.name),
+    // Opcional no formulário: quem compra a título particular fica sem estabelecimento
+    business: text(data.business),
+    email: text(data.email),
+    services: text(data.services) || 'Loja Online',
     message: data.message || null,
     cartSummary: data.cartSummary || null,
-    items: Array.isArray(data.items) ? data.items : null,
   };
 
-  if (typeof data.total === 'number' && Number.isFinite(data.total)) {
-    payload.total = new Prisma.Decimal(Number(data.total).toFixed(2));
+  if (hasItems(data)) {
+    const { items, total } = priceItems(data.items);
+    payload.items = items;
+    payload.total = new Prisma.Decimal(total.toFixed(2));
   }
 
   const created = await prisma.order.create({ data: payload });
   return created;
 };
 
-// Listagem
-const listOrders = async () => {
-  const list = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
+// Listagem: só as encomendas do próprio cliente. Todas, só em /admin/orders.
+const listOrders = async (userId) => {
+  if (!userId) throw new Error('listOrders precisa do identificador do cliente');
+  const list = await prisma.order.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
   return list;
 };
 

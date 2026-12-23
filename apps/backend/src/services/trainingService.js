@@ -29,7 +29,7 @@ const validate = (data = {}) => {
 
 const register = async (payload) => ordersService.callUpstream('POST', '/training', payload);
 
-const list = async () => ordersService.callUpstream('GET', '/training', null);
+const list = async (adminKey) => ordersService.callUpstream('GET', '/training', null, null, adminKey);
 
 module.exports = {
   validate,

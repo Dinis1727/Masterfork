@@ -1,13 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
 const request = require('supertest');
+
+// Os testes apagam o ficheiro de contas: usam uma pasta temporária, nunca apps/backend/data
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'masterfork-testes-'));
+process.env.MASTERFORK_DATA_DIR = dataDir;
+process.env.JWT_SECRET = 'segredo-de-teste';
+test.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 
 // Helper: start a fake upstream server the BFF will proxy to
 const startUpstream = () => {
   const calls = [];
   const upstream = http.createServer(async (req, res) => {
-    calls.push({ method: req.method, url: req.url });
+    calls.push({ method: req.method, url: req.url, headers: req.headers });
     let body = '';
     req.on('data', (c) => (body += c));
     await new Promise((resolve) => req.on('end', resolve));
@@ -145,7 +154,31 @@ test('BFF proxy routes: proxies POST /training and GET /training list', async ()
     assert.equal(created.body.success, true);
     assert.equal(created.body.registration.email, 'd@example.com');
 
-    const list = await request(server).get('/training').expect(200).expect('content-type', /json/);
+    const list = await request(server)
+      .get('/training')
+      .set('X-Admin-Key', 'chave')
+      .expect(200)
+     .expect('content-type', /json/);
     assert.ok(Array.isArray(list.body.items));
-    assert.ok(calls.find((c) => c.method === 'GET' && c.url === '/training'));
+    // Quem valida a chave é o serviço de dados: o BFF tem de a entregar
+    const listCall = calls.find((c) => c.method === 'GET' && c.url === '/training');
+    assert.equal(listCall.headers['x-admin-key'], 'chave');
   });
+
+test('BFF proxy routes: identifies the customer with an id that is never reused', async () => {
+  const claims = (header) =>
+    JSON.parse(Buffer.from(header.split(' ')[1].split('.')[1], 'base64url').toString('utf8'));
+  await request(server).get('/orders').set(authHeader).expect(200);
+  const forwarded = calls.find((c) => c.method === 'GET' && c.url === '/orders').headers.authorization;
+  assert.equal(forwarded, authHeader.Authorization);
+  const { uid } = claims(forwarded);
+  assert.match(uid, /^[0-9a-f-]{36}$/);
+
+  // Ao mudar o email, o identificador mantém-se
+  const updated = await request(server)
+    .put('/auth/profile')
+    .set(authHeader)
+    .send({ email: `novo-${testUserEmail}` })
+    .expect(200);
+  assert.equal(claims(`Bearer ${updated.body.token}`).uid, uid);
+});

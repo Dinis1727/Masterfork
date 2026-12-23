@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const jwtUtils = require('../utils/jwt');
 
-const DATA_DIR = path.join(__dirname, '../../data');
+const DATA_DIR = process.env.MASTERFORK_DATA_DIR || path.join(__dirname, '../../data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
 const ensureDataDir = () => {
@@ -43,6 +43,12 @@ const saveUsers = (data) => {
 };
 
 let users = loadUsers();
+
+// Identificador que nunca se repete, ao contrário do id numérico: é ele que liga as encomendas ao cliente
+if (users.some((user) => !user.uid)) {
+  users = users.map((user) => (user.uid ? user : { ...user, uid: crypto.randomUUID() }));
+  saveUsers(users);
+}
 
 const nextUserId = () => {
   if (!users.length) return 1;
@@ -107,6 +113,7 @@ exports.register = async ({ name, email, password, phone }) => {
   const hashedPassword = hashPassword(cleanedPassword);
   const newUser = {
     id: nextUserId(),
+    uid: crypto.randomUUID(),
     name: cleanedName,
     email: cleanedEmail,
     phone: cleanedPhone,
@@ -122,7 +129,7 @@ exports.register = async ({ name, email, password, phone }) => {
     email: newUser.email,
     phone: newUser.phone,
   };
-  const token = jwtUtils.generateAccessToken(publicUser);
+  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: newUser.uid });
 
   return {
     user: publicUser,
@@ -145,7 +152,7 @@ exports.login = async ({ email, password }) => {
   if (!passwordValid) throw new Error('Credenciais inválidas.');
 
   const publicUser = { id: user.id, name: user.name, email: user.email, phone: user.phone || '' };
-  const token = jwtUtils.generateAccessToken(publicUser);
+  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: user.uid });
 
   return { token, user: publicUser };
 };
@@ -194,7 +201,7 @@ exports.update = async (id, { name, email, phone }) => {
     email: target.email,
     phone: target.phone || '',
   };
-  const token = jwtUtils.generateAccessToken(publicUser);
+  const token = jwtUtils.generateAccessToken({ ...publicUser, uid: target.uid });
 
   return { user: publicUser, token };
 };

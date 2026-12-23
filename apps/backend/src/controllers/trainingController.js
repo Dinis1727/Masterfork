@@ -2,7 +2,7 @@ const trainingService = require('../services/trainingService');
 
 exports.list = async (req, res, next) => {
   try {
-    const data = await trainingService.list();
+    const data = await trainingService.list(req.headers['x-admin-key']);
     res.json(data);
   } catch (error) {
     if (error && error.status) {
