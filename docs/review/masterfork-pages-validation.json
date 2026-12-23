@@ -1,0 +1,72 @@
+[
+  {
+    "route": "/training",
+    "width": 320,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 390,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 768,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/training",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": [],
+    "accessibility": []
+  },
+  {
+    "route": "/shop",
+    "width": 320,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 390,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 768,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "route": "/shop",
+    "width": 1440,
+    "status": 200,
+    "overflow": false,
+    "brokenImages": [],
+    "accessibility": []
+  },
+  {
+    "interaction": "Academia preselection, focus, validation, error recovery, success and unchanged API payload",
+    "passed": true,
+    "mockedOnly": true
+  },
+  {
+    "interaction": "MasterBeer category, search, price range, reset, cart, mobile focus and order handoff",
+    "passed": true
+  },
+  {
+    "runtimeErrors": []
+  }
+]

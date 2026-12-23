@@ -1,0 +1,18 @@
+[
+    {
+        "test":  "Masterfork cart â†’ order with selected product and quantity",
+        "passed":  true
+    },
+    {
+        "test":  "Masterfork product search and empty state",
+        "passed":  true
+    },
+    {
+        "test":  "Masterfork reduced motion",
+        "passed":  true
+    },
+    {
+        "test":  "Masterfork presentation content visible without JavaScript",
+        "passed":  true
+    }
+]
